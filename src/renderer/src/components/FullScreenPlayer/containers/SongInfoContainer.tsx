@@ -1,3 +1,4 @@
+import { ScrollingText } from '@renderer/components/ScrollingText';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { useSongReactionButton } from '@renderer/hooks/useSongReactionButton';
 import { store } from '@renderer/store/store';
@@ -199,7 +200,7 @@ const SongInfoContainer = (props: Props) => {
                   id="currentSongTitle"
                   title={currentSongData.title}
                 >
-                  {currentSongData.title}
+                  <ScrollingText>{currentSongData.title}</ScrollingText>
                 </div>
                 {!currentSongData.isKnownSource && (
                   <span

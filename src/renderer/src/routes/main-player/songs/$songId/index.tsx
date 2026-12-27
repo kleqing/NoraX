@@ -9,7 +9,9 @@ export const Route = createFileRoute('/main-player/songs/$songId/')({
   loader: async (route) => {
     const songId = Number(route.params.songId);
 
-    await queryClient.ensureQueryData(listenQuery.single({ songId }));
-    await queryClient.ensureQueryData(songQuery.singleSongInfo({ songId }));
+    await Promise.all([
+      queryClient.ensureQueryData(listenQuery.single({ songId })),
+      queryClient.ensureQueryData(songQuery.singleSongInfo({ songId }))
+    ]);
   }
 });

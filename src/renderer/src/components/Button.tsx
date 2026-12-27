@@ -12,6 +12,7 @@ import { twMerge } from 'tailwind-merge';
 export interface ButtonProps {
   id?: string;
   label?: string;
+  labelContent?: React.ReactNode;
   ariaLabel?: string;
   iconName?: string;
   className?: string;
@@ -127,7 +128,8 @@ const Button = memo((props: ButtonProps) => {
       ) : (
         buttonIcons
       )}
-      {label && <span className="button-label-text w-max leading-none">{label}</span>}
+      {props.labelContent ??
+        (label && <span className="button-label-text w-max leading-none">{label}</span>)}
     </button>
   );
 });

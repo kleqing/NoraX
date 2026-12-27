@@ -375,6 +375,8 @@
     "darkTheme": "Tema escuro",
     "systemTheme": "Tema do sistema",
 
+    "enableScrollingLabels": "Títulos deslizantes",
+    "enableScrollingLabelsDescription": "Desliza títulos longos no player.",
     "hideScrollbars": "Ocultar barras de rolagem",
     "hideScrollbarsDescription": "Oculta as barras de rolagem em todo o aplicativo, mantendo a rolagem com o mouse, teclado e toque.",
 

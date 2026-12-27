@@ -323,6 +323,8 @@
     "darkTheme": "Koyu Tema",
     "systemTheme": "Sistem Teması",
 
+    "enableScrollingLabels": "Kayan başlıklar",
+    "enableScrollingLabelsDescription": "Uzun şarkı başlıklarını kaydırır.",
     "hideScrollbars": "Kaydırma çubuklarını gizle",
     "hideScrollbarsDescription": "Fare tekerleği, klavye ve dokunmayla kaydırmayı koruyarak uygulama genelindeki kaydırma çubuklarını gizler.",
     "language": "Dil",

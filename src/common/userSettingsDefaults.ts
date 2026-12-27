@@ -20,7 +20,8 @@ export const DEFAULT_UI_PREFERENCES: Preferences = {
   doNotShowHelpPageOnLyricsEditorStartUp: false,
   autoTranslateLyrics: false,
   autoConvertLyrics: false,
-  hideScrollbars: false
+  hideScrollbars: false,
+  enableScrollingLabels: false
 };
 
 export const DEFAULT_SORTING_STATES: SortingStates = {

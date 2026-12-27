@@ -3,6 +3,7 @@
 import Img from '@renderer/components/Img';
 import MainContainer from '@renderer/components/MainContainer';
 import NavLink from '@renderer/components/NavLink';
+import { ScrollingText } from '@renderer/components/ScrollingText';
 import SecondaryContainer from '@renderer/components/SecondaryContainer';
 import ListeningActivityBarGraph from '@renderer/components/SongInfoPage/ListeningActivityBarGraph';
 import SimilarTracksContainer from '@renderer/components/SongInfoPage/SimilarTracksContainer';
@@ -234,7 +235,7 @@ export function SongInfoPage() {
               } ${bodyBackgroundImage && 'text-dark-font-color-highlight!'}`}
               title={songInfo.title}
             >
-              {songInfo.title}
+              <ScrollingText>{songInfo.title}</ScrollingText>
             </div>
             <div className="song-artists info-type-2 mb-1 flex items-center overflow-hidden text-base text-ellipsis whitespace-nowrap">
               {songArtists}

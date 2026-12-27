@@ -24,8 +24,10 @@ import { useQueueOperations } from '../../hooks/useQueueOperations';
 import { useUiPreferences } from '../../hooks/useSettings';
 import { store } from '../../store/store';
 import NavLink from '../NavLink';
+import { ScrollingText } from '../ScrollingText';
 
 interface SongCardProp {
+  scrollingTitle?: boolean;
   index: number;
   songId: number;
   artworkPath: string;
@@ -663,17 +665,19 @@ const SongCard = (props: SongCardProp) => {
           </div>
         </div>
         <div className="song-info-and-play-btn-container flex w-full items-center justify-between">
-          <div className="song-info-container text-font-color-white dark:text-font-color-white max-w-[75%]">
+          <div
+            className={`song-info-container text-font-color-white dark:text-font-color-white max-w-[75%] ${props.scrollingTitle ? 'w-3/4 min-w-0' : ''}`}
+          >
             <NavLink
               to="/main-player/songs/$songId"
               params={{ songId: String(songId) }}
               preload={isMultipleSelectionEnabled ? false : undefined}
-              className={`song-title cursor-pointer overflow-hidden text-xl font-normal text-ellipsis whitespace-nowrap outline-offset-1 transition-none hover:underline focus-visible:outline!`}
+              className={`song-title cursor-pointer overflow-hidden text-xl font-normal text-ellipsis whitespace-nowrap outline-offset-1 transition-none hover:underline focus-visible:outline! ${props.scrollingTitle ? 'block w-full' : ''}`}
               title={title}
               tabIndex={0}
               disabled={isMultipleSelectionEnabled}
             >
-              {title}
+              {props.scrollingTitle ? <ScrollingText>{title}</ScrollingText> : title}
             </NavLink>
             <div
               className="song-artists w-full max-w-full truncate text-sm transition-none"

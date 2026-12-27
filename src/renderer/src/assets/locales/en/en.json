@@ -399,6 +399,10 @@
     "darkTheme": "Dark theme",
     "systemTheme": "System theme",
 
+    "enableScrollingLabels": "Scrolling titles",
+    "enableScrollingLabelsDescription": "Scroll long song titles in Now Playing and Song Info.",
+    "enableScrollingLabels": "Scrolling titles",
+    "enableScrollingLabelsDescription": "Scroll long song titles in Now Playing and Song Info.",
     "hideScrollbars": "Hide scrollbars",
     "hideScrollbarsDescription": "Hide scrollbars across the app while keeping scrolling with the mouse wheel, keyboard, and touch.",
 

@@ -11,6 +11,7 @@ import Button from '../Button';
 import Img from '../Img';
 import MultipleSelectionCheckbox from '../MultipleSelectionCheckbox';
 import NavLink from '../NavLink';
+import { ScrollingText } from '../ScrollingText';
 
 interface ArtistProp {
   index: number;
@@ -26,6 +27,7 @@ interface ArtistProp {
   isAFavorite: boolean;
   selectAllHandler?: (_upToId?: number) => void;
   appearFromBottom?: boolean;
+  scrollingTitle?: boolean;
 }
 
 export const Artist = (props: ArtistProp) => {
@@ -357,6 +359,11 @@ export const Artist = (props: ArtistProp) => {
             isAMultipleSelection && 'text-font-color-black! dark:text-font-color-black!'
           }`}
           label={props.name === '' ? 'Unknown Artist' : props.name}
+          labelContent={
+            props.scrollingTitle ? (
+              <ScrollingText>{props.name || 'Unknown Artist'}</ScrollingText>
+            ) : undefined
+          }
           clickHandler={goToArtistInfoPage}
         />
       </div>

@@ -24,6 +24,7 @@ const RecommendedSongs = (props: Props) => {
           const { song } = rec;
           return (
             <SongCard
+              scrollingTitle
               index={index}
               key={song.songId}
               title={song.title}

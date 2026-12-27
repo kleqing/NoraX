@@ -1,7 +1,7 @@
 import { queryClient } from '@renderer/index';
 import { recommendationQuery } from '@renderer/queries/recommendations';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Button from '../Button';
@@ -14,7 +14,9 @@ type Props = {
 const SongAcousticInfoContainer = ({ songId }: Props) => {
   const { t } = useTranslation();
   const [isDataVisible, setIsDataVisible] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const pending = useRef(new Set<number>());
+  const [analyzing, setAnalyzing] = useState<Set<number>>(() => new Set());
+  const isAnalyzing = analyzing.has(songId);
 
   const { data: features, isLoading } = useQuery({
     ...recommendationQuery.songFeatures({ songId }),
@@ -22,8 +24,10 @@ const SongAcousticInfoContainer = ({ songId }: Props) => {
   });
 
   const handleAnalyze = async () => {
+    if (pending.current.has(songId)) return;
+    pending.current.add(songId);
+    setAnalyzing(new Set(pending.current));
     try {
-      setIsAnalyzing(true);
       await window.api.recommendations.analyzeSong(songId);
       await queryClient.invalidateQueries({
         queryKey: recommendationQuery.songFeatures({ songId }).queryKey
@@ -31,7 +35,8 @@ const SongAcousticInfoContainer = ({ songId }: Props) => {
     } catch (err) {
       console.error('Failed to analyze song audio features:', err);
     } finally {
-      setIsAnalyzing(false);
+      pending.current.delete(songId);
+      setAnalyzing(new Set(pending.current));
     }
   };
 

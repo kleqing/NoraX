@@ -25,6 +25,7 @@ const RecentlyPlayedSongs = (props: Props) => {
         .map((song, index) => {
           return (
             <SongCard
+              scrollingTitle
               index={index}
               key={song.songId}
               title={song.title}

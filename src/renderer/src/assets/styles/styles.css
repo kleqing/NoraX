@@ -610,3 +610,14 @@ input[type='checkbox']:checked ~ .checkmark .icon {
   backdrop-filter: blur(10px); /* apply the blur */
   pointer-events: none; /* make the overlay click-through */
 }
+
+@keyframes scrollingTitle {
+  to {
+    transform: translateX(var(--scroll-distance));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*='scrollingTitle'] {
+    animation: none !important;
+  }
+}

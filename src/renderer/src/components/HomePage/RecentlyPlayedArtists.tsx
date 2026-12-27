@@ -24,6 +24,7 @@ const RecentlyPlayedArtists = (props: Props) => {
           if (val)
             return (
               <Artist
+                scrollingTitle
                 index={index}
                 name={val.name}
                 key={val.artistId}

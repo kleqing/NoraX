@@ -364,6 +364,8 @@
     "darkTheme": "আন্ধাৰ থীম",
     "systemTheme": "চিষ্টেম থীম",
 
+    "enableScrollingLabels": "স্ক্ৰল হোৱা শিৰোনাম",
+    "enableScrollingLabelsDescription": "প্লেয়াৰত দীঘল শিৰোনাম স্ক্ৰল কৰে।",
     "hideScrollbars": "স্ক্ৰলবাৰ লুকুৱাওক",
     "hideScrollbarsDescription": "মাউছ হুইল, কীবৰ্ড আৰু টাচেৰে স্ক্ৰলিং কৰি ৰাখি সমগ্ৰ এপত স্ক্ৰলবাৰ লুকুৱাওক।",
 
