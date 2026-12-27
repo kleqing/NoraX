@@ -57,6 +57,7 @@
     "unsyncedLyrics": "Paroles non synchronisées",
 
     "play": "Lire",
+    "pause": "Pause",
     "playNext": "Lire ensuite",
     "playNextAll": "Tout ajouter à lire ensuite",
     "shuffleAndPlay": "Lecture aléatoire et lire",
@@ -373,6 +374,9 @@
     "lightTheme": "Thème clair",
     "darkTheme": "Thème sombre",
     "systemTheme": "Thème système",
+
+    "hideScrollbars": "Masquer les barres de défilement",
+    "hideScrollbarsDescription": "Masque les barres de défilement dans toute l'application tout en permettant de faire défiler à la molette, au clavier et au tactile.",
 
     "enableImageBasedDynamicThemes": "Activer les thèmes dynamiques",
     "enableImageBasedDynamicThemesDescription": "Change le thème de l'application dynamiquement selon la pochette de la chanson en cours.",

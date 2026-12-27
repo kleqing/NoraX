@@ -57,6 +57,7 @@
     "unsyncedLyrics": "Letras não sincronizadas",
 
     "play": "Reproduzir",
+    "pause": "Pausar",
     "playNext": "Reproduzir em seguida",
     "playNextAll": "Adicionar tudo para reproduzir em seguida",
     "shuffleAndPlay": "Embaralhar e reproduzir",
@@ -373,6 +374,9 @@
     "lightTheme": "Tema claro",
     "darkTheme": "Tema escuro",
     "systemTheme": "Tema do sistema",
+
+    "hideScrollbars": "Ocultar barras de rolagem",
+    "hideScrollbarsDescription": "Oculta as barras de rolagem em todo o aplicativo, mantendo a rolagem com o mouse, teclado e toque.",
 
     "enableImageBasedDynamicThemes": "Ativar Temas Dinâmicos",
     "enableImageBasedDynamicThemesDescription": "Alterar o tema do aplicativo dinamicamente com base no tema da imagem de capa da música atual",

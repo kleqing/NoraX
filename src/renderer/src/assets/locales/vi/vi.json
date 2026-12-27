@@ -57,6 +57,7 @@
     "unsyncedLyrics": "Lời bài hát không đồng bộ",
 
     "play": "Phát",
+    "pause": "Tạm dừng",
     "playNext": "Phát tiếp theo",
     "playNextAll": "Thêm tất cả vào danh sách phát tiếp theo",
     "shuffleAndPlay": "Trộn bài và phát",
@@ -362,6 +363,9 @@
     "lightTheme": "Giao diện sáng",
     "darkTheme": "Giao diện tối",
     "systemTheme": "Theo cài đặt hệ thống",
+
+    "hideScrollbars": "Ẩn thanh cuộn",
+    "hideScrollbarsDescription": "Ẩn thanh cuộn trong toàn bộ ứng dụng nhưng vẫn cuộn được bằng con lăn chuột, bàn phím và cảm ứng.",
 
     "enableImageBasedDynamicThemes": "Bật chủ đề động",
     "enableImageBasedDynamicThemesDescription": "Thay đổi chủ đề ứng dụng dựa trên chủ đề của ảnh bìa bài hát đang phát",

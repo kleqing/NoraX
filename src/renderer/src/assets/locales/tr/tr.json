@@ -52,6 +52,7 @@
     "syncedLyrics": "Senkronize Sözler",
     "unsyncedLyrics": "Senkronize Edilmemiş Sözler",
     "play": "Oynat",
+    "pause": "Duraklat",
     "playNext": "Sonrakini Oynat",
     "playNextAll": "Sonrakini Oynat'a tümünü ekle",
     "shuffleAndPlay": "Karıştır ve Oyna",
@@ -321,6 +322,9 @@
     "lightTheme": "Açık Tema",
     "darkTheme": "Koyu Tema",
     "systemTheme": "Sistem Teması",
+
+    "hideScrollbars": "Kaydırma çubuklarını gizle",
+    "hideScrollbarsDescription": "Fare tekerleği, klavye ve dokunmayla kaydırmayı koruyarak uygulama genelindeki kaydırma çubuklarını gizler.",
     "language": "Dil",
     "languageDescription": "NoraX'nın görüntülemesini istediğiniz dili seçin",
     "audioPlayback": "Ses Oynatma",

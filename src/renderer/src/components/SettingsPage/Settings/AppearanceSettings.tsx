@@ -144,6 +144,15 @@ const ThemeSettings = () => {
             <DynamicThemeSettings palette={currentSongPaletteData} />
           )}
         </li>
+        <li className="secondary-container toggle-hide-scrollbars mb-4">
+          <div className="description">{t('settingsPage.hideScrollbarsDescription')}</div>
+          <Checkbox
+            id="toggleHideScrollbars"
+            isChecked={preferences.hideScrollbars}
+            checkedStateUpdateFunction={(state) => setPreference('hideScrollbars', state)}
+            labelContent={t('settingsPage.hideScrollbars')}
+          />
+        </li>
       </ul>
     </li>
   ) : null;

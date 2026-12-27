@@ -12,6 +12,7 @@ import { twMerge } from 'tailwind-merge';
 export interface ButtonProps {
   id?: string;
   label?: string;
+  ariaLabel?: string;
   iconName?: string;
   className?: string;
   iconClassName?: string;
@@ -37,6 +38,7 @@ export interface ButtonProps {
 const Button = memo((props: ButtonProps) => {
   const {
     id,
+    ariaLabel,
     className,
     iconName,
     iconClassName,
@@ -109,6 +111,7 @@ const Button = memo((props: ButtonProps) => {
         }
       }}
       title={tooltipLabel || label}
+      aria-label={ariaLabel}
       disabled={isButtonDisabled}
       onContextMenu={onContextMenu}
       onMouseEnter={onMouseEnter}

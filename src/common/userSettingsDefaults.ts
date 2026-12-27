@@ -19,7 +19,8 @@ export const DEFAULT_UI_PREFERENCES: Preferences = {
   enableImageBasedDynamicThemes: false,
   doNotShowHelpPageOnLyricsEditorStartUp: false,
   autoTranslateLyrics: false,
-  autoConvertLyrics: false
+  autoConvertLyrics: false,
+  hideScrollbars: false
 };
 
 export const DEFAULT_SORTING_STATES: SortingStates = {

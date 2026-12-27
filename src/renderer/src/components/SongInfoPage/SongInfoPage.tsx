@@ -8,6 +8,7 @@ import ListeningActivityBarGraph from '@renderer/components/SongInfoPage/Listeni
 import SimilarTracksContainer from '@renderer/components/SongInfoPage/SimilarTracksContainer';
 import SongAcousticInfoContainer from '@renderer/components/SongInfoPage/SongAcousticInfoContainer';
 import SongAdditionalInfoContainer from '@renderer/components/SongInfoPage/SongAdditionalInfoContainer';
+import SongInfoPlayButton from '@renderer/components/SongInfoPage/SongInfoPlayButton';
 import SongStat from '@renderer/components/SongInfoPage/SongStat';
 import SongsWithFeaturingArtistsSuggestion from '@renderer/components/SongInfoPage/SongsWithFeaturingArtistSuggestion';
 import SongArtist from '@renderer/components/SongsPage/SongArtist';
@@ -60,6 +61,11 @@ export function SongInfoPage() {
 
     return timeString;
   }, [songInfo]);
+
+  const hasTitleDescenders = useMemo(() => {
+    const normalizedTitle = (songInfo?.title ?? '').normalize('NFD');
+    return /[gjpqy]/i.test(normalizedTitle) || /[\u0323\u0327\u0328\u0331]/.test(normalizedTitle);
+  }, [songInfo?.title]);
 
   useEffect(() => {
     if (songInfo) {
@@ -178,34 +184,39 @@ export function SongInfoPage() {
     <MainContainer className="song-information-container [scrollbar-gutter:stable] pt-8">
       <>
         <div className="appear-from-bottom container flex">
-          <div className="song-cover-container mr-8 h-60 w-fit overflow-hidden rounded-md">
+          <div
+            className="song-cover-container group relative mr-8 h-60 w-fit overflow-hidden rounded-md"
+            onContextMenu={(e) =>
+              !songInfo.artworkPaths.isDefaultArtwork &&
+              updateContextMenuData(
+                true,
+                [
+                  {
+                    label: t('common.saveArtwork'),
+                    class: 'edit',
+                    iconName: 'image',
+                    iconClassName: 'material-icons-round-outlined',
+                    handlerFunction: () =>
+                      window.api.songUpdates.saveArtworkToSystem(
+                        songInfo.artworkPaths.artworkPath,
+                        `${songInfo.title} song artwork`.replaceAll(' ', '_')
+                      )
+                  }
+                ],
+                e.pageX,
+                e.pageY
+              )
+            }
+          >
             <Img
               src={songInfo.artworkPaths?.artworkPath}
               alt={`${songInfo.title} cover`}
-              className="h-full object-cover"
+              className="h-full object-cover transition-[filter]! delay-0! duration-200! group-focus-within:brightness-50 group-hover:brightness-50 motion-reduce:transition-none"
               loading="eager"
-              onContextMenu={(e) =>
-                !songInfo.artworkPaths.isDefaultArtwork &&
-                updateContextMenuData(
-                  true,
-                  [
-                    {
-                      label: t('common.saveArtwork'),
-                      class: 'edit',
-                      iconName: 'image',
-                      iconClassName: 'material-icons-round-outlined',
-                      handlerFunction: () =>
-                        window.api.songUpdates.saveArtworkToSystem(
-                          songInfo.artworkPaths.artworkPath,
-                          `${songInfo.title} song artwork`.replaceAll(' ', '_')
-                        )
-                    }
-                  ],
-                  e.pageX,
-                  e.pageY
-                )
-              }
             />
+            <div className="song-cover-play-overlay pointer-events-none absolute inset-0 flex items-center justify-center group-focus-within:pointer-events-auto group-hover:pointer-events-auto">
+              <SongInfoPlayButton songId={songInfo.songId} />
+            </div>
           </div>
           <div
             className={`song-info flex max-w-[70%] flex-col justify-center ${
@@ -218,9 +229,9 @@ export function SongInfoPage() {
               {t('common.song_one')}
             </div>
             <div
-              className={`title info-type-1 text-font-color-highlight dark:text-dark-font-color-highlight mb-1 overflow-hidden text-5xl font-medium text-ellipsis whitespace-nowrap ${
-                bodyBackgroundImage && 'text-dark-font-color-highlight!'
-              }`}
+              className={`title info-type-1 text-font-color-highlight dark:text-dark-font-color-highlight overflow-hidden text-5xl font-medium text-ellipsis whitespace-nowrap ${
+                hasTitleDescenders ? 'mb-2 pb-1 leading-[1.2]' : 'mb-1 leading-[1.15]'
+              } ${bodyBackgroundImage && 'text-dark-font-color-highlight!'}`}
               title={songInfo.title}
             >
               {songInfo.title}

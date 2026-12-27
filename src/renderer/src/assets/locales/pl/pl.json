@@ -57,6 +57,7 @@
     "unsyncedLyrics": "Tekst niezsynchronizowany",
 
     "play": "Odtwórz",
+    "pause": "Pauza",
     "playNext": "Odtwórz jako następne",
     "playNextAll": "Dodaj wszystko jako następne",
     "shuffleAndPlay": "Losuj i odtwarzaj",
@@ -368,6 +369,9 @@
     "lightTheme": "Jasny motyw",
     "darkTheme": "Ciemny motyw",
     "systemTheme": "Motyw systemowy",
+
+    "hideScrollbars": "Ukryj paski przewijania",
+    "hideScrollbarsDescription": "Ukryj paski przewijania w całej aplikacji, pozostawiając przewijanie kółkiem myszy, klawiaturą i dotykiem.",
 
     "enableImageBasedDynamicThemes": "Włącz motywy dynamiczne",
     "enableImageBasedDynamicThemesDescription": "Zmieniaj motyw aplikacji dynamicznie na podstawie motywu okładki aktualnie odtwarzanego utworu.",
