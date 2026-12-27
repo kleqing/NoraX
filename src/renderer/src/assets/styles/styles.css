@@ -190,6 +190,33 @@ html {
   background-color: hsl(var(--background-color-3));
 }
 
+/* ? HIDE SCROLLBARS PREFERENCE STYLES */
+html.hide-scrollbars {
+  /* Keep wheel/keyboard scrolling on the native fast path instead of CSS-driven
+     smooth scrolling animation, which feels stuttery once the scrollbar thumb
+     is no longer visible. */
+  scroll-behavior: auto;
+}
+
+html.hide-scrollbars,
+html.hide-scrollbars * {
+  scrollbar-width: none;
+}
+
+@supports not (scrollbar-width: none) {
+  html.hide-scrollbars::-webkit-scrollbar,
+  html.hide-scrollbars *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent !important;
+  }
+}
+
+html.hide-scrollbars [class*='scrollbar-gutter'] {
+  scrollbar-gutter: auto !important;
+}
+
 /* ? MATERIAL SYMBOLS STYLES */
 .material-icons-round {
   font-family: 'Material Symbols Rounded';

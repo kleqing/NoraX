@@ -4,6 +4,7 @@ import { useCallback, useEffect } from 'react';
 import { dispatch, store } from '../store/store';
 import { warmUpThemeTransition } from '../utils/appTheme';
 import { applyAppThemeState, syncAppThemeFromCache } from '../utils/appThemeController';
+import { applyHideScrollbarsToDocument } from '../utils/hideScrollbars';
 import { getCachedUiPreferences, useUiPreferences } from './useSettings';
 
 const manageBrightness = (
@@ -188,11 +189,16 @@ export function useDynamicTheme(): UseDynamicThemeReturn {
   // Monitor preference and song data changes to apply/remove dynamic themes
   const { preferences } = useUiPreferences();
   const isImageBasedDynamicThemesEnabled = preferences.enableImageBasedDynamicThemes;
+  const hideScrollbars = Boolean(preferences.hideScrollbars);
   const isOnBatteryPower = useSelector(store, (state) => state.isOnBatteryPower);
   const shouldReduceMotion =
     preferences.isReducedMotion || (isOnBatteryPower && preferences.removeAnimationsOnBatteryPower);
 
   const currentSongPaletteData = useSelector(store, (state) => state.currentSongData.paletteData);
+
+  useEffect(() => {
+    applyHideScrollbarsToDocument(hideScrollbars);
+  }, [hideScrollbars]);
 
   // If reduced motion was enabled at startup, warm up the View Transition once
   // the user turns it off so the next theme swap is still smooth the first time.

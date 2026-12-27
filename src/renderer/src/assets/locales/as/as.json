@@ -364,6 +364,9 @@
     "darkTheme": "আন্ধাৰ থীম",
     "systemTheme": "চিষ্টেম থীম",
 
+    "hideScrollbars": "স্ক্ৰলবাৰ লুকুৱাওক",
+    "hideScrollbarsDescription": "মাউছ হুইল, কীবৰ্ড আৰু টাচেৰে স্ক্ৰলিং কৰি ৰাখি সমগ্ৰ এপত স্ক্ৰলবাৰ লুকুৱাওক।",
+
     "enableImageBasedDynamicThemes": "ডাইনামিক থীম সক্ষম কৰক",
     "enableImageBasedDynamicThemesDescription": "বৰ্তমান চলি থকা গীতৰ ক'ভাৰ ছবিৰ থীমৰ ওপৰত ভিত্তি কৰি এপৰ থীম ডাইনামিকভাৱে সলনি কৰক",
 

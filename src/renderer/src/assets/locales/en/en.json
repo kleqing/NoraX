@@ -399,6 +399,9 @@
     "darkTheme": "Dark theme",
     "systemTheme": "System theme",
 
+    "hideScrollbars": "Hide scrollbars",
+    "hideScrollbarsDescription": "Hide scrollbars across the app while keeping scrolling with the mouse wheel, keyboard, and touch.",
+
     "enableImageBasedDynamicThemes": "Enable Dynamic Themes",
     "enableImageBasedDynamicThemesDescription": "Change app theme dynamically based on the theme of the current playing song cover image",
 
