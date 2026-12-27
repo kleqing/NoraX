@@ -57,6 +57,7 @@ const SongCard = (props: SongCardProp) => {
 
   const {
     playSong,
+    toggleSongPlayback,
     updateContextMenuData,
     addNewNotifications,
     changePromptMenuData,
@@ -117,6 +118,11 @@ const SongCard = (props: SongCardProp) => {
   const background = `linear-gradient(to top,hsl(${h} ${s} ${l} / 0.35) 0%, hsl(${h} ${s} ${l} / 0.15) 40%), linear-gradient(to top,rgba(0,0,0,0.8)0%,rgba(0,0,0,0.1) 60%)`;
 
   const handlePlayBtnClick = useCallback(() => {
+    if (currentSongData.songId === songId) return toggleSongPlayback();
+    return playSong(songId);
+  }, [currentSongData.songId, playSong, songId, toggleSongPlayback]);
+
+  const handlePlayFromStart = useCallback(() => {
     playSong(songId);
   }, [playSong, songId]);
 
@@ -226,7 +232,7 @@ const SongCard = (props: SongCardProp) => {
       {
         label: t('common.play'),
         handlerFunction: () => {
-          handlePlayBtnClick();
+          handlePlayFromStart();
           toggleMultipleSelections(false);
         },
         iconName: 'play_arrow',
@@ -509,7 +515,7 @@ const SongCard = (props: SongCardProp) => {
     applySongReaction,
     album,
     isBlacklisted,
-    handlePlayBtnClick,
+    handlePlayFromStart,
     toggleMultipleSelections,
     createQueue,
     playSong,
@@ -572,7 +578,7 @@ const SongCard = (props: SongCardProp) => {
         'border-font-color-highlight! dark:border-dark-font-color-highlight!'
       }`}
       data-song-id={songId}
-      onDoubleClick={handlePlayBtnClick}
+      onDoubleClick={handlePlayFromStart}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();

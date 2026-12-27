@@ -211,9 +211,13 @@ const SongInfoContainer = (props: Props) => {
                 )}
               </div>
             )}
-            {!isNextSongPopupVisible && (
+            <div className="relative mt-1.5 grid h-8 w-full grid-cols-1 items-center">
               <div
-                className="song-artists appear-from-bottom text-font-color-white/80 flex items-center text-lg leading-none"
+                aria-hidden={isNextSongPopupVisible}
+                className={`song-artists track-info-swap text-font-color-white/80 col-start-1 row-start-1 flex items-center text-lg leading-none ${
+                  isNextSongPopupVisible ? 'pointer-events-none' : ''
+                }`}
+                data-active={!isNextSongPopupVisible}
                 title={currentSongData.artists?.map((artist) => artist.name).join(', ')}
               >
                 {preferences?.showArtistArtworkNearSongControls &&
@@ -233,12 +237,12 @@ const SongInfoContainer = (props: Props) => {
                     : t('common.unknownArtist')
                   : ''}
               </div>
-            )}
-            <UpNextSongPopup
-              onPopupAppears={(isVisible) => setIsNextSongPopupVisible(isVisible)}
-              className="text-md! w-fit"
-              isSemiTransparent
-            />
+              <UpNextSongPopup
+                onPopupAppears={(isVisible) => setIsNextSongPopupVisible(isVisible)}
+                className="text-md! w-fit"
+                isSemiTransparent
+              />
+            </div>
           </div>
           <div className="song-duration opacity-75">
             {preferences?.showSongRemainingTime ? '-' : ''}

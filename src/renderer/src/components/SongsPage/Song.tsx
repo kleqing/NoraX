@@ -74,6 +74,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
 
   const {
     playSong,
+    toggleSongPlayback,
     updateContextMenuData,
     changePromptMenuData,
     addNewNotifications,
@@ -128,6 +129,12 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
   }, [currentSongData?.songId, currentSongData?.reaction, songId, props.reaction]);
 
   const handlePlayBtnClick = useCallback(() => {
+    if (currentSongData.songId === songId) return toggleSongPlayback();
+    if (onPlayClick) return onPlayClick(songId);
+    return playSong(songId);
+  }, [currentSongData.songId, onPlayClick, playSong, songId, toggleSongPlayback]);
+
+  const handlePlayFromStart = useCallback(() => {
     if (onPlayClick) return onPlayClick(songId);
     return playSong(songId);
   }, [onPlayClick, playSong, songId]);
@@ -284,7 +291,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
       {
         label: t('common.play'),
         handlerFunction: () => {
-          handlePlayBtnClick();
+          handlePlayFromStart();
           toggleMultipleSelections(false);
         },
         iconName: 'play_arrow',
@@ -578,7 +585,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
     goToSongInfoPage,
     album,
     isBlacklisted,
-    handlePlayBtnClick,
+    handlePlayFromStart,
     toggleMultipleSelections,
     createQueue,
     playSong,
@@ -646,7 +653,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
       }}
       onDoubleClick={() => {
         if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current);
-        handlePlayBtnClick();
+        handlePlayFromStart();
       }}
       ref={ref}
     >

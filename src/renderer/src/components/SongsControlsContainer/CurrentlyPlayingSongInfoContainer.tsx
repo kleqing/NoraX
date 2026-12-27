@@ -350,9 +350,13 @@ const CurrentlyPlayingSongInfoContainer = () => {
             )}
           </div>
         )}
-        {!isNextSongPopupVisible && (
+        <div className="relative mt-1 grid h-6 w-full grid-cols-1 items-center">
           <div
-            className="song-artists appear-from-bottom flex w-full items-center truncate"
+            aria-hidden={isNextSongPopupVisible}
+            className={`song-artists track-info-swap col-start-1 row-start-1 flex w-full items-center truncate ${
+              isNextSongPopupVisible ? 'pointer-events-none' : ''
+            }`}
+            data-active={!isNextSongPopupVisible}
             id="currentSongArtists"
           >
             {preferences?.showArtistArtworkNearSongControls &&
@@ -370,8 +374,8 @@ const CurrentlyPlayingSongInfoContainer = () => {
               {songArtists}
             </span>
           </div>
-        )}
-        <UpNextSongPopup onPopupAppears={(isVisible) => setIsNextSongPopupVisible(isVisible)} />
+          <UpNextSongPopup onPopupAppears={(isVisible) => setIsNextSongPopupVisible(isVisible)} />
+        </div>
       </div>
     </div>
   );
