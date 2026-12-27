@@ -24,7 +24,7 @@ import { getPlayer } from './useAudioPlayer';
  * - Albums (new, updated, deleted)
  * - Playlists (new, updated, deleted, songs added/removed)
  * - Genres (new, updated, deleted)
- * - Settings (preferences, theme, window state, etc.)
+ * - Settings (preferences, window state, etc.; theme changes are applied optimistically separately)
  * - History & Recently played songs (play events, skips, playback transitions)
  *
  * This hook automatically sets up listeners and cleanup.
@@ -143,10 +143,10 @@ export function useDataSync(): void {
           queryClient.invalidateQueries({ queryKey: searchQuery.query._def });
         }
 
-        // Settings events
+        // Settings events. Theme changes are applied optimistically in the renderer
+        // and synced through app/systemThemeChange, so they do not invalidate settingsQuery.
         const settingEvents: DataUpdateEventTypes[] = [
           'userData',
-          'userData/theme',
           'userData/windowPosition',
           'userData/windowDiamension',
           'userData/recentSearches',

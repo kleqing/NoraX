@@ -175,7 +175,7 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
 
     ipcMain.on('app/show', () => showAndRestoreMainWindow());
 
-    ipcMain.on('app/changeAppTheme', (_, theme?: AppTheme) => changeAppTheme(theme));
+    ipcMain.on('app/changeAppTheme', (_, theme?: AppTheme) => changeAppTheme(theme, false));
 
     ipcMain.on('app/stopScreenSleeping', stopScreenSleeping);
     ipcMain.on('app/allowScreenSleeping', allowScreenSleeping);

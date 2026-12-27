@@ -5,9 +5,7 @@ import PromptMenu from '@renderer/components/PromptMenu/PromptMenu';
 import SongControlsContainer from '@renderer/components/SongsControlsContainer/SongControlsContainer';
 import TitleBar from '@renderer/components/TitleBar/TitleBar';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
-import { settingsQuery } from '@renderer/queries/settings';
 import { store } from '@renderer/store/store';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useSelector } from '@tanstack/react-store';
 
 export function MainPlayerLayout() {
@@ -15,19 +13,11 @@ export function MainPlayerLayout() {
   const isOnBatteryPower = useSelector(store, (state) => state.isOnBatteryPower);
   const isReducedMotion =
     preferences.isReducedMotion || (isOnBatteryPower && preferences.removeAnimationsOnBatteryPower);
-  const {
-    data: { isDarkMode }
-  } = useSuspenseQuery({
-    ...settingsQuery.all,
-    select: (data) => ({ isDarkMode: data.isDarkMode })
-  });
   const bodyBackgroundImage = useSelector(store, (state) => state.bodyBackgroundImage);
 
   return (
     <div
-      className={`App relative select-none ${
-        isDarkMode ? 'dark bg-dark-background-color-1' : 'bg-background-color-1'
-      } ${
+      className={`App bg-background-color-1 relative select-none ${
         isReducedMotion
           ? 'reduced-motion animate-none transition-none delay-0! duration-0! [&.dialog-menu]:backdrop-blur-none!'
           : 'transition-colors duration-200'

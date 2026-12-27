@@ -128,6 +128,7 @@
   --transition-duration-0_2s: 0.2s;
   --transition-duration-0_25s: 0.25s;
   --transition-duration-0_3s: 0.3s;
+  --theme-transition-duration: 500ms;
   --slider-opacity: 0.5;
 
   /* Dark colors */
@@ -250,8 +251,11 @@ body * {
 
 /* ? APP DARK THEME STYLES */
 .App.dark,
+.dark .App,
 .full-screen-player.dark,
-.mini-player.dark {
+.dark .full-screen-player,
+.mini-player.dark,
+.dark .mini-player {
   --background-color-1: var(--dark-background-color-1);
   --background-color-2: var(--dark-background-color-2);
   --background-color-3: var(--dark-background-color-3);
@@ -274,6 +278,46 @@ body * {
   animation-duration: 0ms !important;
   transition-duration: 0ms !important;
   backdrop-filter: 0 !important;
+}
+
+/* ? THEME SWITCH ANIMATION STYLES */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
+html.theme-warmup {
+  --theme-transition-duration: 1ms;
+}
+
+::view-transition-old(root) {
+  animation: theme-switch-fade-out var(--theme-transition-duration) cubic-bezier(0.4, 0, 0.2, 1)
+    both;
+}
+
+::view-transition-new(root) {
+  animation: theme-switch-fade-in var(--theme-transition-duration) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes theme-switch-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes theme-switch-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
 
 /* ? TITLE BAR STYLES */

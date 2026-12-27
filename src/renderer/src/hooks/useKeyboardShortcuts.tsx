@@ -1,6 +1,7 @@
 import { normalizedKeys } from '@renderer/other/appShortcuts';
 import { resolveShortcuts } from '@renderer/other/keyboardShortcutsDefaults';
 import { store } from '@renderer/store/store';
+import { requestAppThemeChange } from '@renderer/utils/appThemeController';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -274,7 +275,7 @@ export function useKeyboardShortcuts(dependencies: KeyboardShortcutDependencies)
             // TODO: Implement logic to jump to previous lyrics line.
             break;
           case 'toggleTheme':
-            window.api.theme.changeAppTheme();
+            requestAppThemeChange();
             break;
           case 'toggleMiniPlayerAlwaysOnTop':
             // TODO: Implement logic to jump to to trigger mini player always on top.

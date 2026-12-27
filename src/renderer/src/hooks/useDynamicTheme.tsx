@@ -1,9 +1,9 @@
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { useSelector } from '@tanstack/react-store';
 import { useCallback, useEffect } from 'react';
 
-import { settingsQuery } from '../queries/settings';
 import { dispatch, store } from '../store/store';
+import { warmUpThemeTransition } from '../utils/appTheme';
+import { applyAppThemeState, syncAppThemeFromCache } from '../utils/appThemeController';
 import { getCachedUiPreferences, useUiPreferences } from './useSettings';
 
 const manageBrightness = (
@@ -67,8 +67,8 @@ export interface UseDynamicThemeReturn {
  * Hook for managing dynamic themes, background images, and dark mode.
  *
  * Provides functions to apply color palettes from song artwork and manage background images.
- * Automatically applies themes when enabled and when song palette data is available. Also manages
- * dark mode by toggling the 'dark' class on document.body based on user preferences.
+ * Automatically applies themes when enabled and when song palette data is available. Also keeps the
+ * document theme class and color-scheme in sync with main process theme events.
  *
  * @example
  *   ```tsx
@@ -188,8 +188,17 @@ export function useDynamicTheme(): UseDynamicThemeReturn {
   // Monitor preference and song data changes to apply/remove dynamic themes
   const { preferences } = useUiPreferences();
   const isImageBasedDynamicThemesEnabled = preferences.enableImageBasedDynamicThemes;
+  const isOnBatteryPower = useSelector(store, (state) => state.isOnBatteryPower);
+  const shouldReduceMotion =
+    preferences.isReducedMotion || (isOnBatteryPower && preferences.removeAnimationsOnBatteryPower);
 
   const currentSongPaletteData = useSelector(store, (state) => state.currentSongData.paletteData);
+
+  // If reduced motion was enabled at startup, warm up the View Transition once
+  // the user turns it off so the next theme swap is still smooth the first time.
+  useEffect(() => {
+    if (!shouldReduceMotion) warmUpThemeTransition();
+  }, [shouldReduceMotion]);
 
   useEffect(() => {
     // Reset styles first
@@ -208,17 +217,25 @@ export function useDynamicTheme(): UseDynamicThemeReturn {
     };
   }, [isImageBasedDynamicThemesEnabled, setDynamicThemesFromSongPalette, currentSongPaletteData]);
 
-  // Monitor dark mode setting and apply/remove 'dark' class on document.body
-  const { data: userSettings } = useSuspenseQuery(settingsQuery.all);
-  const isDarkMode = userSettings.isDarkMode;
-
+  // Keep renderer theme state in sync with main process events (including OS
+  // system-theme changes) without subscribing the whole App to settingsQuery.
   useEffect(() => {
-    if (isDarkMode) {
-      document.body.classList.add('dark');
-    } else {
-      document.body.classList.remove('dark');
-    }
-  }, [isDarkMode]);
+    syncAppThemeFromCache();
+
+    const handleSystemThemeChange = (
+      _event: unknown,
+      isDarkMode: boolean,
+      useSystemTheme: boolean
+    ) => {
+      applyAppThemeState({ isDarkMode, useSystemTheme });
+    };
+
+    window.api.theme.listenForSystemThemeChanges(handleSystemThemeChange);
+
+    return () => {
+      window.api.theme.stoplisteningForSystemThemeChanges(handleSystemThemeChange);
+    };
+  }, []);
 
   return {
     setDynamicThemesFromSongPalette,

@@ -2,10 +2,10 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex */
 
 import { useUiPreferences } from '@renderer/hooks/useSettings';
-import { queryClient } from '@renderer/index';
-import { settingsMutation, settingsQuery } from '@renderer/queries/settings';
+import { settingsQuery } from '@renderer/queries/settings';
 import { store } from '@renderer/store/store';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { requestAppThemeChange } from '@renderer/utils/appThemeController';
+import { useQuery } from '@tanstack/react-query';
 import { useSelector } from '@tanstack/react-store';
 import { type KeyboardEvent, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,35 +18,12 @@ import Img from '../../Img';
 import DynamicThemeSettings from './DynamicThemeSettings';
 
 const ThemeSettings = () => {
-  const { data: userSettings } = useQuery(settingsQuery.all);
-
-  const { mutate: changeAppTheme } = useMutation({
-    mutationKey: settingsMutation.changeAppTheme.mutationKey,
-    mutationFn: async (theme: AppTheme) => window.api.theme.changeAppTheme(theme),
-    // When mutate is called:
-    onMutate: async (theme) => {
-      await queryClient.cancelQueries({ queryKey: settingsQuery.all.queryKey });
-
-      const prevSettings = queryClient.getQueryData<typeof userSettings>(
-        settingsQuery.all.queryKey
-      );
-
-      const newSettings = {
-        ...prevSettings!,
-        isDarkMode:
-          theme === 'dark' ? true : theme === 'light' ? false : (prevSettings?.isDarkMode ?? false),
-        useSystemTheme: theme === 'system'
-      };
-      queryClient.setQueryData<typeof userSettings>(settingsQuery.all.queryKey, newSettings);
-
-      return { prevSettings, newSettings };
-    },
-    onError: (_, __, onMutateResult) =>
-      queryClient.setQueryData<typeof userSettings>(
-        settingsQuery.all.queryKey,
-        onMutateResult?.prevSettings
-      ),
-    onSettled: () => queryClient.invalidateQueries(settingsQuery.all)
+  const { data: userSettings } = useQuery({
+    ...settingsQuery.all,
+    select: (data) => ({
+      isDarkMode: data.isDarkMode,
+      useSystemTheme: data.useSystemTheme
+    })
   });
 
   const currentSongPaletteData = useSelector(store, (state) => state.currentSongData?.paletteData);
@@ -92,8 +69,8 @@ const ThemeSettings = () => {
                 className="peer invisible absolute -left-[9999px] mr-4"
                 value="lightTheme"
                 id="lightThemeRadioBtn"
-                defaultChecked={!userSettings.useSystemTheme && !userSettings.isDarkMode}
-                onClick={() => changeAppTheme('light')}
+                checked={!userSettings.useSystemTheme && !userSettings.isDarkMode}
+                onChange={() => requestAppThemeChange('light')}
               />
               <Img loading="eager" src={HomeImgLight} className="h-24 w-40 shadow-md" />
               <span className="peer-checked:text-font-color-black! dark:peer-checked:text-font-color-black! mt-4">
@@ -117,8 +94,8 @@ const ThemeSettings = () => {
                 className="peer invisible absolute -left-[9999px] mr-4"
                 value="darkTheme"
                 id="darkThemeRadioBtn"
-                defaultChecked={!userSettings.useSystemTheme && userSettings.isDarkMode}
-                onClick={() => changeAppTheme('dark')}
+                checked={!userSettings.useSystemTheme && userSettings.isDarkMode}
+                onChange={() => requestAppThemeChange('dark')}
               />
               <Img loading="eager" src={HomeImgDark} className="h-24 w-40 shadow-md" />
               <span className="peer-checked:text-font-color-black! dark:peer-checked:text-font-color-black! mt-4">
@@ -141,8 +118,8 @@ const ThemeSettings = () => {
                 className="peer invisible absolute -left-[9999px] mr-4"
                 value="systemTheme"
                 id="systemThemeRadioBtn"
-                defaultChecked={userSettings.useSystemTheme}
-                onClick={() => changeAppTheme('system')}
+                checked={userSettings.useSystemTheme}
+                onChange={() => requestAppThemeChange('system')}
               />
               <Img loading="eager" src={HomeImgLightDark} className="h-24 w-40 shadow-md" />
               <span className="peer-checked:text-font-color-black! dark:peer-checked:text-font-color-black! mt-4">

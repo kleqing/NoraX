@@ -8,6 +8,7 @@ import { settingsQuery } from './queries/settings';
 import { userPreferencesQuery } from './queries/userPreferences';
 // Import the generated route tree
 import { routeTree } from './routeTree.gen';
+import { applyAppThemeToDocument, warmUpThemeTransition } from './utils/appTheme';
 
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
@@ -104,8 +105,11 @@ async function bootstrap() {
       })
     ]);
 
-    if (settingsResult.status === 'fulfilled' && settingsResult.value?.language) {
-      await i18n.changeLanguage(settingsResult.value.language);
+    if (settingsResult.status === 'fulfilled' && settingsResult.value) {
+      applyAppThemeToDocument(settingsResult.value.isDarkMode, { animate: false });
+      if (settingsResult.value.language) {
+        await i18n.changeLanguage(settingsResult.value.language);
+      }
     }
   } catch (error) {
     console.error('Failed during renderer bootstrap preloading:', error);
@@ -122,6 +126,7 @@ async function bootstrap() {
         </QueryClientProvider>
       </StrictMode>
     );
+    warmUpThemeTransition();
   }
 }
 
