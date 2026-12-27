@@ -102,6 +102,21 @@ describe('resolveFilePaths', () => {
     expect(paths.artworkPath).toContain('?ts=');
   });
 
+  test('resetArtworkCache changes the artwork URL cache-busting timestamp', () => {
+    const artworks = [
+      { width: 1000, height: 1000, path: 'high.webp' },
+      { width: 50, height: 50, path: 'low.webp' }
+    ] as never;
+
+    const before = parseSongArtworks(artworks);
+    const timestamp = resetArtworkCache('songArtworks');
+    const after = parseSongArtworks(artworks);
+
+    expect(before.artworkPath).not.toBe(after.artworkPath);
+    expect(after.artworkPath).toContain(`?ts=${timestamp}`);
+    expect(after.optimizedArtworkPath).toContain(`?ts=${timestamp}`);
+  });
+
   test('parseSongArtworks falls back to default artwork when no suitable pair exists', () => {
     const paths = parseSongArtworks([{ width: 300, height: 300, path: 'low.webp' }] as never);
 

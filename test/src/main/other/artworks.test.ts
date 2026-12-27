@@ -67,7 +67,8 @@ vi.mock('../../../../src/main/filesystem', () => ({
 
 vi.mock('../../../../src/main/fs/resolveFilePaths', () => ({
   removeDefaultAppProtocolFromFilePath: (targetPath: string) =>
-    targetPath.replace(/^nora:\/\/?localfiles\/?/i, '')
+    targetPath.replace(/^nora:\/\/?localfiles\/?/i, ''),
+  resetArtworkCache: vi.fn()
 }));
 
 vi.mock('../../../../src/main/logger', () => ({

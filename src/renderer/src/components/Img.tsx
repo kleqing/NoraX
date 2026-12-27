@@ -1,9 +1,16 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { type MouseEvent as ReactMouseEvent, memo, useRef } from 'react';
+import { type MouseEvent as ReactMouseEvent, memo, useEffect, useRef } from 'react';
 
 import DefaultImage from '../assets/images/webp/song_cover_default.webp';
+import { canAnimateImageLoad } from '../utils/imageMotion';
 import log from '../utils/log';
+
+// Only fade an image in on its first appearance when loading takes longer than this threshold.
+// Cached/fast images appear immediately, and replacing an already visible image keeps showing the
+// old bitmap until the new one is ready (no fade-out/fade-in flicker).
+const FADE_IN_THRESHOLD_MS = 120;
+const FADE_IN_DURATION_MS = 160;
 
 interface ImgProperties {
   width: number;
@@ -27,57 +34,11 @@ type ImgProps = {
   enableImgFadeIns?: boolean;
 };
 
-/* <picture
-  className={ outline-offset-4 focus-visible:outline! ${className}`}
-  tabIndex={tabIndex}
->
-  <source srcSet={src} />
-  {fallbackSrc && <source srcSet={fallbackSrc} />}
-  <img
-    onContextMenu={onContextMenu}
-    onClick={onClick}
-    src={DefaultImage}
-    alt="Default placeholder artwork"
-    loading={loading}
-    className={className}
-    onLoad={(e) => {
-      if (showImgPropsOnTooltip) {
-        const img = new Image();
-        img.onload = () => {
-          if (img?.width && img?.height)
-            imgPropsRef.current = {
-              width: img.width,
-              height: img.height,
-            };
-        };
-        img.src = e.currentTarget.src;
-      }
-    }}
-    title={
-      showImgPropsOnTooltip && imgPropsRef.current
-        ? `Quality : ${
-            imgPropsRef.current?.width >= 1000 ||
-            imgPropsRef.current?.height >= 1000
-              ? 'HIGH QUALITY'
-              : imgPropsRef.current?.width >= 500 ||
-                imgPropsRef.current?.height >= 500
-              ? 'MEDIUM QUALITY'
-              : 'LOW QUALITY'
-          }\nImage width : ${imgPropsRef.current?.width}px\nImage height : ${
-            imgPropsRef.current?.height
-          }px`
-        : showAltAsTooltipLabel
-        ? alt
-        : undefined
-    }
-  />
-</picture>; */
-
 const Img = memo((props: ImgProps) => {
   const {
     src,
     alt = '',
-    className,
+    className = '',
     fallbackSrc = DefaultImage,
     noFallbacks = false,
     onClick = () => true,
@@ -90,22 +51,40 @@ const Img = memo((props: ImgProps) => {
     enableImgFadeIns = true
   } = props;
 
+  const resolvedSrc = src || fallbackSrc;
   const imgRef = useRef<HTMLImageElement>(null);
   const imgPropsRef = useRef<ImgProperties>(null);
   const errorCountRef = useRef(0);
-  const isFirstTimeRef = useRef(true);
+  const isLoadedRef = useRef(false);
+  const hasDisplayedImageRef = useRef(false);
+  const loadStartTimeRef = useRef(typeof performance === 'undefined' ? 0 : performance.now());
+  const fadeInAnimationRef = useRef<Animation | null>(null);
+
+  useEffect(() => {
+    errorCountRef.current = 0;
+    isLoadedRef.current = false;
+    loadStartTimeRef.current = performance.now();
+    fadeInAnimationRef.current?.cancel();
+    fadeInAnimationRef.current = null;
+
+    const img = imgRef.current;
+    if (img && img.getAttribute('src') === resolvedSrc && img.complete && img.naturalWidth > 0) {
+      isLoadedRef.current = true;
+      hasDisplayedImageRef.current = true;
+    }
+
+    return () => {
+      fadeInAnimationRef.current?.cancel();
+      fadeInAnimationRef.current = null;
+    };
+  }, [resolvedSrc]);
 
   return (
-    // <div className="inline-block relative">
     <img
-      src={src || fallbackSrc}
+      src={resolvedSrc}
       alt={alt}
       ref={imgRef}
-      className={`relative outline-offset-4 focus-visible:!outline ${
-        enableImgFadeIns && isFirstTimeRef.current
-          ? 'opacity-0 transition-opacity delay-[250ms]'
-          : 'opacity-100! transition-none!'
-      } ${className}`}
+      className={`relative outline-offset-4 focus-visible:!outline ${className}`}
       draggable={draggable}
       onError={(e) => {
         if (errorCountRef.current < 3) {
@@ -131,17 +110,45 @@ const Img = memo((props: ImgProps) => {
             : undefined
       }
       loading={loading}
+      decoding="async"
       onContextMenu={onContextMenu}
       onLoad={(e) => {
-        if (isFirstTimeRef.current) {
-          isFirstTimeRef.current = false;
+        fadeInAnimationRef.current?.cancel();
+        fadeInAnimationRef.current = null;
+
+        const targetImg = e.currentTarget;
+        const loadDuration = performance.now() - loadStartTimeRef.current;
+        const isFirstDisplay = !hasDisplayedImageRef.current;
+        const shouldFadeIn =
+          enableImgFadeIns &&
+          isFirstDisplay &&
+          isLoadedRef.current === false &&
+          loadDuration > FADE_IN_THRESHOLD_MS &&
+          canAnimateImageLoad() &&
+          typeof targetImg.animate === 'function';
+
+        isLoadedRef.current = true;
+        hasDisplayedImageRef.current = true;
+        errorCountRef.current = 0;
+
+        if (shouldFadeIn) {
+          const animation = targetImg.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: FADE_IN_DURATION_MS,
+            easing: 'ease-out'
+          });
+          fadeInAnimationRef.current = animation;
+          animation.onfinish = () => {
+            if (fadeInAnimationRef.current === animation) {
+              fadeInAnimationRef.current = null;
+            }
+          };
         }
-        e.currentTarget.classList.add('opacity-100!');
+
         if (showImgPropsOnTooltip) {
-          const img = new Image();
-          img.onload = () => {
-            const width = img?.width;
-            const height = img?.height;
+          const tooltipImg = new Image();
+          tooltipImg.onload = () => {
+            const width = tooltipImg?.width;
+            const height = tooltipImg?.height;
             const imgProp: ImgProperties = {
               width,
               height,
@@ -160,12 +167,11 @@ const Img = memo((props: ImgProps) => {
               dataset.quality = imgProp.quality;
             }
           };
-          img.src = e.currentTarget.src;
+          tooltipImg.src = targetImg.src;
         }
       }}
       tabIndex={tabIndex}
     />
-    // </div>
   );
 });
 

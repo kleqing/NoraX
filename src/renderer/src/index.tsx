@@ -36,7 +36,10 @@ export const router = createRouter({
   routeTree,
   history,
   notFoundMode: 'root',
-  scrollRestoration: true,
+  // Scroll offsets are managed by the virtualized pages themselves (via `scrollTopOffset`).
+  // The router's generic scroll restoration can copy a stale inner-scroller position onto a new
+  // or reloaded route (e.g. clicking the active sidebar item twice), making the list jump.
+  scrollRestoration: false,
   context: { queryClient },
   defaultPreload: 'intent',
   defaultPreloadDelay: 100,

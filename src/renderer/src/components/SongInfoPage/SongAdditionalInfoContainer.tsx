@@ -6,6 +6,9 @@ import SongAdditionalInfoItem from './SongAdditionalInfoItem';
 
 type Props = { songInfo: SongData; songDurationStr: string };
 
+const isPositiveNumber = (value?: number | null): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0;
+
 const SongAdditionalInfoContainer = (props: Props) => {
   const { t } = useTranslation();
 
@@ -63,25 +66,25 @@ const SongAdditionalInfoContainer = (props: Props) => {
               value={songInfo.genres.map((genre) => genre.name).join(', ')}
             />
           )}
-          {songInfo.trackNo && (
+          {isPositiveNumber(songInfo.trackNo) && (
             <SongAdditionalInfoItem
               label={t('common.albumTrackNo')}
               value={songInfo.trackNo.toString()}
             />
           )}
-          {songInfo.discNo && (
+          {isPositiveNumber(songInfo.discNo) && (
             <SongAdditionalInfoItem
               label={t('common.discNo', 'Disc number')}
               value={songInfo.discNo.toString()}
             />
           )}
-          {songInfo.year && (
+          {isPositiveNumber(songInfo.year) && (
             <SongAdditionalInfoItem
               label={t('common.releasedYear')}
               value={songInfo.year.toString()}
             />
           )}
-          {songInfo.bpm && (
+          {isPositiveNumber(songInfo.bpm) && (
             <SongAdditionalInfoItem
               label={t('common.bpm', 'BPM (Tempo)')}
               value={`${songInfo.bpm} BPM`}
@@ -103,25 +106,25 @@ const SongAdditionalInfoContainer = (props: Props) => {
               value={new Date(songInfo.modifiedDate).toUTCString()}
             />
           )}
-          {songInfo.bitsPerSample && (
+          {isPositiveNumber(songInfo.bitsPerSample) && (
             <SongAdditionalInfoItem
               label={t('common.bitsPerSample', 'Bit depth')}
               value={`${songInfo.bitsPerSample}-bit`}
             />
           )}
-          {songInfo.sampleRate && (
+          {isPositiveNumber(songInfo.sampleRate) && (
             <SongAdditionalInfoItem
               label={t('common.sampleRate')}
               value={`${songInfo.sampleRate} Hz`}
             />
           )}
-          {songInfo.bitrate && (
+          {isPositiveNumber(songInfo.bitrate) && (
             <SongAdditionalInfoItem
               label={t('common.bitRate')}
               value={`${Math.floor(songInfo.bitrate / 1000)} Kbps`}
             />
           )}
-          {songInfo.noOfChannels && (
+          {isPositiveNumber(songInfo.noOfChannels) && (
             <SongAdditionalInfoItem
               label={t('common.noOfAudioChannels')}
               value={t('common.channelWithCount', {

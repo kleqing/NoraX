@@ -258,12 +258,12 @@ export function SongInfoPage() {
             >
               {songDuration}
             </div>
-            {songInfo && songInfo.sampleRate && (
+            {songInfo && typeof songInfo.sampleRate === 'number' && songInfo.sampleRate > 0 && (
               <div className="info-type-3 mb-1 overflow-hidden text-sm text-ellipsis whitespace-nowrap">
                 {songInfo.sampleRate / 1000} KHZ
               </div>
             )}
-            {songInfo && songInfo.bitrate && (
+            {songInfo && typeof songInfo.bitrate === 'number' && songInfo.bitrate > 0 && (
               <div className="info-type-3 mb-1 overflow-hidden text-sm text-ellipsis whitespace-nowrap">
                 {Math.floor(songInfo.bitrate / 1000)} Kbps
               </div>
