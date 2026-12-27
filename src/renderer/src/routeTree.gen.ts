@@ -31,10 +31,10 @@ import { Route as MainPlayerQueueIndexRouteImport } from './routes/main-player/q
 import { Route as MainPlayerSearchIndexRouteImport } from './routes/main-player/search/index'
 import { Route as MainPlayerSettingsIndexRouteImport } from './routes/main-player/settings/index'
 import { Route as MainPlayerSongsIndexRouteImport } from './routes/main-player/songs/index'
-import { Route as MainPlayerSongsSongIdRouteImport } from './routes/main-player/songs/$songId'
 import { Route as MainPlayerLyricsEditorSongIdRouteImport } from './routes/main-player/lyrics/editor/$songId'
 import { Route as MainPlayerSearchAllIndexRouteImport } from './routes/main-player/search/all/index'
-import { Route as MainPlayerSongsSongIdEditRouteImport } from './routes/main-player/songs/$songId.edit'
+import { Route as MainPlayerSongsSongIdIndexRouteImport } from './routes/main-player/songs/$songId/index'
+import { Route as MainPlayerSongsSongIdEditRouteImport } from './routes/main-player/songs/$songId/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -152,11 +152,6 @@ const MainPlayerSongsIndexRoute = MainPlayerSongsIndexRouteImport.update({
   path: '/songs/',
   getParentRoute: () => MainPlayerRouteRoute,
 } as any)
-const MainPlayerSongsSongIdRoute = MainPlayerSongsSongIdRouteImport.update({
-  id: '/songs/$songId',
-  path: '/songs/$songId',
-  getParentRoute: () => MainPlayerRouteRoute,
-} as any)
 const MainPlayerLyricsEditorSongIdRoute =
   MainPlayerLyricsEditorSongIdRouteImport.update({
     id: '/lyrics/editor/$songId',
@@ -169,11 +164,17 @@ const MainPlayerSearchAllIndexRoute =
     path: '/search/all/',
     getParentRoute: () => MainPlayerRouteRoute,
   } as any)
+const MainPlayerSongsSongIdIndexRoute =
+  MainPlayerSongsSongIdIndexRouteImport.update({
+    id: '/songs/$songId/',
+    path: '/songs/$songId/',
+    getParentRoute: () => MainPlayerRouteRoute,
+  } as any)
 const MainPlayerSongsSongIdEditRoute =
   MainPlayerSongsSongIdEditRouteImport.update({
-    id: '/edit',
-    path: '/edit',
-    getParentRoute: () => MainPlayerSongsSongIdRoute,
+    id: '/songs/$songId/edit',
+    path: '/songs/$songId/edit',
+    getParentRoute: () => MainPlayerRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -188,7 +189,6 @@ export interface FileRoutesByFullPath {
   '/main-player/playlists/$playlistId': typeof MainPlayerPlaylistsPlaylistIdRoute
   '/main-player/playlists/favorites': typeof MainPlayerPlaylistsFavoritesRoute
   '/main-player/playlists/history': typeof MainPlayerPlaylistsHistoryRoute
-  '/main-player/songs/$songId': typeof MainPlayerSongsSongIdRouteWithChildren
   '/main-player/albums/': typeof MainPlayerAlbumsIndexRoute
   '/main-player/artists/': typeof MainPlayerArtistsIndexRoute
   '/main-player/folders/': typeof MainPlayerFoldersIndexRoute
@@ -203,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/main-player/lyrics/editor/$songId': typeof MainPlayerLyricsEditorSongIdRoute
   '/main-player/songs/$songId/edit': typeof MainPlayerSongsSongIdEditRoute
   '/main-player/search/all/': typeof MainPlayerSearchAllIndexRoute
+  '/main-player/songs/$songId/': typeof MainPlayerSongsSongIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -216,7 +217,6 @@ export interface FileRoutesByTo {
   '/main-player/playlists/$playlistId': typeof MainPlayerPlaylistsPlaylistIdRoute
   '/main-player/playlists/favorites': typeof MainPlayerPlaylistsFavoritesRoute
   '/main-player/playlists/history': typeof MainPlayerPlaylistsHistoryRoute
-  '/main-player/songs/$songId': typeof MainPlayerSongsSongIdRouteWithChildren
   '/main-player/albums': typeof MainPlayerAlbumsIndexRoute
   '/main-player/artists': typeof MainPlayerArtistsIndexRoute
   '/main-player/folders': typeof MainPlayerFoldersIndexRoute
@@ -231,6 +231,7 @@ export interface FileRoutesByTo {
   '/main-player/lyrics/editor/$songId': typeof MainPlayerLyricsEditorSongIdRoute
   '/main-player/songs/$songId/edit': typeof MainPlayerSongsSongIdEditRoute
   '/main-player/search/all': typeof MainPlayerSearchAllIndexRoute
+  '/main-player/songs/$songId': typeof MainPlayerSongsSongIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -245,7 +246,6 @@ export interface FileRoutesById {
   '/main-player/playlists/$playlistId': typeof MainPlayerPlaylistsPlaylistIdRoute
   '/main-player/playlists/favorites': typeof MainPlayerPlaylistsFavoritesRoute
   '/main-player/playlists/history': typeof MainPlayerPlaylistsHistoryRoute
-  '/main-player/songs/$songId': typeof MainPlayerSongsSongIdRouteWithChildren
   '/main-player/albums/': typeof MainPlayerAlbumsIndexRoute
   '/main-player/artists/': typeof MainPlayerArtistsIndexRoute
   '/main-player/folders/': typeof MainPlayerFoldersIndexRoute
@@ -260,6 +260,7 @@ export interface FileRoutesById {
   '/main-player/lyrics/editor/$songId': typeof MainPlayerLyricsEditorSongIdRoute
   '/main-player/songs/$songId/edit': typeof MainPlayerSongsSongIdEditRoute
   '/main-player/search/all/': typeof MainPlayerSearchAllIndexRoute
+  '/main-player/songs/$songId/': typeof MainPlayerSongsSongIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -275,7 +276,6 @@ export interface FileRouteTypes {
     | '/main-player/playlists/$playlistId'
     | '/main-player/playlists/favorites'
     | '/main-player/playlists/history'
-    | '/main-player/songs/$songId'
     | '/main-player/albums/'
     | '/main-player/artists/'
     | '/main-player/folders/'
@@ -290,6 +290,7 @@ export interface FileRouteTypes {
     | '/main-player/lyrics/editor/$songId'
     | '/main-player/songs/$songId/edit'
     | '/main-player/search/all/'
+    | '/main-player/songs/$songId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -303,7 +304,6 @@ export interface FileRouteTypes {
     | '/main-player/playlists/$playlistId'
     | '/main-player/playlists/favorites'
     | '/main-player/playlists/history'
-    | '/main-player/songs/$songId'
     | '/main-player/albums'
     | '/main-player/artists'
     | '/main-player/folders'
@@ -318,6 +318,7 @@ export interface FileRouteTypes {
     | '/main-player/lyrics/editor/$songId'
     | '/main-player/songs/$songId/edit'
     | '/main-player/search/all'
+    | '/main-player/songs/$songId'
   id:
     | '__root__'
     | '/'
@@ -331,7 +332,6 @@ export interface FileRouteTypes {
     | '/main-player/playlists/$playlistId'
     | '/main-player/playlists/favorites'
     | '/main-player/playlists/history'
-    | '/main-player/songs/$songId'
     | '/main-player/albums/'
     | '/main-player/artists/'
     | '/main-player/folders/'
@@ -346,6 +346,7 @@ export interface FileRouteTypes {
     | '/main-player/lyrics/editor/$songId'
     | '/main-player/songs/$songId/edit'
     | '/main-player/search/all/'
+    | '/main-player/songs/$songId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -511,13 +512,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainPlayerSongsIndexRouteImport
       parentRoute: typeof MainPlayerRouteRoute
     }
-    '/main-player/songs/$songId': {
-      id: '/main-player/songs/$songId'
-      path: '/songs/$songId'
-      fullPath: '/main-player/songs/$songId'
-      preLoaderRoute: typeof MainPlayerSongsSongIdRouteImport
-      parentRoute: typeof MainPlayerRouteRoute
-    }
     '/main-player/lyrics/editor/$songId': {
       id: '/main-player/lyrics/editor/$songId'
       path: '/lyrics/editor/$songId'
@@ -532,28 +526,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainPlayerSearchAllIndexRouteImport
       parentRoute: typeof MainPlayerRouteRoute
     }
+    '/main-player/songs/$songId/': {
+      id: '/main-player/songs/$songId/'
+      path: '/songs/$songId'
+      fullPath: '/main-player/songs/$songId/'
+      preLoaderRoute: typeof MainPlayerSongsSongIdIndexRouteImport
+      parentRoute: typeof MainPlayerRouteRoute
+    }
     '/main-player/songs/$songId/edit': {
       id: '/main-player/songs/$songId/edit'
-      path: '/edit'
+      path: '/songs/$songId/edit'
       fullPath: '/main-player/songs/$songId/edit'
       preLoaderRoute: typeof MainPlayerSongsSongIdEditRouteImport
-      parentRoute: typeof MainPlayerSongsSongIdRoute
+      parentRoute: typeof MainPlayerRouteRoute
     }
   }
 }
-
-interface MainPlayerSongsSongIdRouteChildren {
-  MainPlayerSongsSongIdEditRoute: typeof MainPlayerSongsSongIdEditRoute
-}
-
-const MainPlayerSongsSongIdRouteChildren: MainPlayerSongsSongIdRouteChildren = {
-  MainPlayerSongsSongIdEditRoute: MainPlayerSongsSongIdEditRoute,
-}
-
-const MainPlayerSongsSongIdRouteWithChildren =
-  MainPlayerSongsSongIdRoute._addFileChildren(
-    MainPlayerSongsSongIdRouteChildren,
-  )
 
 interface MainPlayerRouteRouteChildren {
   MainPlayerAlbumsAlbumIdRoute: typeof MainPlayerAlbumsAlbumIdRoute
@@ -563,7 +551,6 @@ interface MainPlayerRouteRouteChildren {
   MainPlayerPlaylistsPlaylistIdRoute: typeof MainPlayerPlaylistsPlaylistIdRoute
   MainPlayerPlaylistsFavoritesRoute: typeof MainPlayerPlaylistsFavoritesRoute
   MainPlayerPlaylistsHistoryRoute: typeof MainPlayerPlaylistsHistoryRoute
-  MainPlayerSongsSongIdRoute: typeof MainPlayerSongsSongIdRouteWithChildren
   MainPlayerAlbumsIndexRoute: typeof MainPlayerAlbumsIndexRoute
   MainPlayerArtistsIndexRoute: typeof MainPlayerArtistsIndexRoute
   MainPlayerFoldersIndexRoute: typeof MainPlayerFoldersIndexRoute
@@ -576,7 +563,9 @@ interface MainPlayerRouteRouteChildren {
   MainPlayerSettingsIndexRoute: typeof MainPlayerSettingsIndexRoute
   MainPlayerSongsIndexRoute: typeof MainPlayerSongsIndexRoute
   MainPlayerLyricsEditorSongIdRoute: typeof MainPlayerLyricsEditorSongIdRoute
+  MainPlayerSongsSongIdEditRoute: typeof MainPlayerSongsSongIdEditRoute
   MainPlayerSearchAllIndexRoute: typeof MainPlayerSearchAllIndexRoute
+  MainPlayerSongsSongIdIndexRoute: typeof MainPlayerSongsSongIdIndexRoute
 }
 
 const MainPlayerRouteRouteChildren: MainPlayerRouteRouteChildren = {
@@ -587,7 +576,6 @@ const MainPlayerRouteRouteChildren: MainPlayerRouteRouteChildren = {
   MainPlayerPlaylistsPlaylistIdRoute: MainPlayerPlaylistsPlaylistIdRoute,
   MainPlayerPlaylistsFavoritesRoute: MainPlayerPlaylistsFavoritesRoute,
   MainPlayerPlaylistsHistoryRoute: MainPlayerPlaylistsHistoryRoute,
-  MainPlayerSongsSongIdRoute: MainPlayerSongsSongIdRouteWithChildren,
   MainPlayerAlbumsIndexRoute: MainPlayerAlbumsIndexRoute,
   MainPlayerArtistsIndexRoute: MainPlayerArtistsIndexRoute,
   MainPlayerFoldersIndexRoute: MainPlayerFoldersIndexRoute,
@@ -600,7 +588,9 @@ const MainPlayerRouteRouteChildren: MainPlayerRouteRouteChildren = {
   MainPlayerSettingsIndexRoute: MainPlayerSettingsIndexRoute,
   MainPlayerSongsIndexRoute: MainPlayerSongsIndexRoute,
   MainPlayerLyricsEditorSongIdRoute: MainPlayerLyricsEditorSongIdRoute,
+  MainPlayerSongsSongIdEditRoute: MainPlayerSongsSongIdEditRoute,
   MainPlayerSearchAllIndexRoute: MainPlayerSearchAllIndexRoute,
+  MainPlayerSongsSongIdIndexRoute: MainPlayerSongsSongIdIndexRoute,
 }
 
 const MainPlayerRouteRouteWithChildren = MainPlayerRouteRoute._addFileChildren(

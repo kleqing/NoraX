@@ -1,10 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
+import { useSelector } from '@tanstack/react-store';
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
+import { store } from '../../store/store';
 import Button from '../Button';
 import Img from '../Img';
 
@@ -20,7 +22,9 @@ export interface MostRelevantResultProp {
 }
 
 export const MostRelevantResult = (props: MostRelevantResultProp) => {
-  const { playSong, updateContextMenuData } = useContext(AppUpdateContext);
+  const { playSong, toggleSongPlayback, updateContextMenuData } = useContext(AppUpdateContext);
+  const currentSongData = useSelector(store, (state) => state.currentSongData);
+  const isCurrentSongPlaying = useSelector(store, (state) => state.player.isCurrentSongPlaying);
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -34,6 +38,14 @@ export const MostRelevantResult = (props: MostRelevantResultProp) => {
     contextMenuItems,
     onlineArtworkPath
   } = props;
+
+  const isPlayingCurrentSong =
+    resultType === 'song' && currentSongData.songId === id && isCurrentSongPlaying;
+
+  const handlePlayBtnClick = useCallback(() => {
+    if (resultType === 'song' && currentSongData.songId === id) return toggleSongPlayback();
+    return playSong(id);
+  }, [currentSongData.songId, id, playSong, resultType, toggleSongPlayback]);
 
   const goToSongInfoPage = useCallback(
     (songId: number) =>
@@ -80,11 +92,11 @@ export const MostRelevantResult = (props: MostRelevantResultProp) => {
         {resultType.toLowerCase() !== 'artist' && (
           <Button
             className="absolute z-10 m-0! rounded-none! border-0! bg-transparent p-0! opacity-75 outline-offset-1 transition-opacity group-hover:opacity-100 hover:opacity-100 focus-visible:outline! dark:bg-transparent"
-            iconName="play_circle"
+            iconName={isPlayingCurrentSong ? 'pause_circle' : 'play_circle'}
             iconClassName="text-4xl! leading-none! text-font-color-white"
             clickHandler={(e) => {
               e.stopPropagation();
-              playSong(id);
+              handlePlayBtnClick();
             }}
           />
         )}

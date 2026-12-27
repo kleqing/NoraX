@@ -23,7 +23,7 @@ import { useSelector } from '@tanstack/react-store';
 import { useContext, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const songInfoRouteApi = getRouteApi('/main-player/songs/$songId');
+const songInfoRouteApi = getRouteApi('/main-player/songs/$songId/');
 
 export function SongInfoPage() {
   const { songId } = songInfoRouteApi.useParams({

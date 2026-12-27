@@ -450,6 +450,24 @@ input[type='checkbox']:checked ~ .checkmark .icon {
   border-radius: 5rem;
 }
 
+/* ? / / / /  TRACK INFO SWAP / / / / / / / */
+.track-info-swap {
+  will-change: opacity;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 200ms ease-out,
+    visibility 0s linear 200ms;
+}
+
+.track-info-swap[data-active='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 220ms ease-out,
+    visibility 0s linear 0s;
+}
+
 /* ? / / / /  KEYFRAMES / / / / / / / */
 .appear-from-bottom {
   opacity: 0;

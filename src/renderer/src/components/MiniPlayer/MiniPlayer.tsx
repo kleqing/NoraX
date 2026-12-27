@@ -198,9 +198,13 @@ export default function MiniPlayer(props: MiniPlayerProps) {
             >
               {currentSongData.title}
             </div>
-            {!isNextSongPopupVisible && (
+            <div className="relative mt-0.5 grid h-6 w-full grid-cols-1 items-center justify-items-center">
               <div
-                className="song-artists appear-from-bottom text-font-color-white/80 text-xs"
+                aria-hidden={isNextSongPopupVisible}
+                className={`song-artists track-info-swap text-font-color-white/80 col-start-1 row-start-1 w-full text-xs ${
+                  isNextSongPopupVisible ? 'pointer-events-none' : ''
+                }`}
+                data-active={!isNextSongPopupVisible}
                 title={currentSongData.artists?.map((artist) => artist.name).join(', ')}
               >
                 {currentSongData.songId && Array.isArray(currentSongData.artists)
@@ -209,11 +213,11 @@ export default function MiniPlayer(props: MiniPlayerProps) {
                     : t('common.unknownArtist')
                   : ''}
               </div>
-            )}
-            <UpNextSongPopup
-              isSemiTransparent
-              onPopupAppears={(isVisible) => setIsNextSongPopupVisible(isVisible)}
-            />
+              <UpNextSongPopup
+                isSemiTransparent
+                onPopupAppears={(isVisible) => setIsNextSongPopupVisible(isVisible)}
+              />
+            </div>
           </div>
           <div className="pointer-events-none absolute flex items-center opacity-0 transition-opacity delay-200 group-focus-within/info:pointer-events-auto group-focus-within/info:opacity-100 group-focus-within/info:delay-0 group-hover/info:pointer-events-auto group-hover/info:opacity-100">
             <Button
