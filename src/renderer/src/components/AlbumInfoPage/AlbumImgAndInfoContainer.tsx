@@ -77,7 +77,9 @@ const AlbumImgAndInfoContainer = (props: Props) => {
               <div className="album-no-of-songs w-full overflow-hidden text-base text-ellipsis whitespace-nowrap">
                 {t(`common.songWithCount`, { count: albumData.songs.length })}
               </div>
-              {albumData.year && <div className="album-year">{albumData.year}</div>}
+              {albumData.year != null && albumData.year > 0 && (
+                <div className="album-year">{albumData.year}</div>
+              )}
             </div>
           )}
         </div>
