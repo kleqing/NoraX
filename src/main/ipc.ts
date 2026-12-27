@@ -94,6 +94,7 @@ import {
   restartRenderer,
   revealSongInFileExplorer,
   sendMessageToRenderer,
+  showAndRestoreMainWindow,
   stopScreenSleeping,
   toggleAutoLaunch,
   toggleMiniPlayerAlwaysOnTop,
@@ -172,7 +173,7 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
 
     ipcMain.on('app/hide', () => mainWindow.hide());
 
-    ipcMain.on('app/show', () => mainWindow.show());
+    ipcMain.on('app/show', () => showAndRestoreMainWindow());
 
     ipcMain.on('app/changeAppTheme', (_, theme?: AppTheme) => changeAppTheme(theme));
 

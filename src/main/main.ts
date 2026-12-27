@@ -127,6 +127,36 @@ if (!hasSingleInstanceLock) {
 
 export const IS_DEVELOPMENT = !app.isPackaged || process.env.NODE_ENV === 'development';
 
+/**
+ * Single entry point for restoring/showing the main window from tray, shortcuts, second-instance
+ * launches, IPC and media controls. Handles windows hidden to the tray (not just minimized).
+ */
+export function showAndRestoreMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+
+  if (process.platform !== 'darwin') {
+    try {
+      mainWindow.setSkipTaskbar(false);
+    } catch (err) {
+      logger.debug('Failed to clear skipTaskbar flag while showing main window.', { error: err });
+    }
+  }
+
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  if (!mainWindow.isVisible()) mainWindow.show();
+  mainWindow.focus();
+  if (process.platform === 'win32') {
+    mainWindow.moveTop();
+  }
+  manageTaskbarPlaybackButtonControls(mainWindow, true, isAudioPlaying);
+}
+
+const toggleMainWindowVisibility = (): void => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isVisible()) mainWindow.hide();
+  else showAndRestoreMainWindow();
+};
+
 const appIcon = nativeImage
   .createFromPath(noraAppIcon)
   .resize(process.platform === 'darwin' ? { width: 15, height: 15 } : { width: 50, height: 50 });
@@ -355,10 +385,7 @@ const createWindow = async () => {
     } else if (event === 'stop') {
       playbackService.stop();
     } else if (event === 'raise') {
-      if (!mainWindow || mainWindow.isDestroyed()) return;
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
+      showAndRestoreMainWindow();
     }
   });
 
@@ -434,7 +461,7 @@ app
       {
         label: 'Show/Hide Nora',
         type: 'normal',
-        click: () => (mainWindow.isVisible() ? mainWindow.hide() : mainWindow.show()),
+        click: () => toggleMainWindowVisibility(),
         role: 'hide'
       },
       { type: 'separator' },
@@ -445,16 +472,10 @@ app
     tray.setToolTip('Nora');
 
     if (traySingleClickTogglesWindow) {
-      tray.addListener('click', () => {
-        if (mainWindow.isVisible()) mainWindow.hide();
-        else mainWindow.show();
-      });
+      tray.addListener('click', toggleMainWindowVisibility);
     } else {
       tray.addListener('click', () => tray.popUpContextMenu(trayContextMenu));
-      tray.addListener('double-click', () => {
-        if (mainWindow.isVisible()) mainWindow.hide();
-        else mainWindow.show();
-      });
+      tray.addListener('double-click', toggleMainWindowVisibility);
     }
 
     mainWindow.webContents.once('did-finish-load', manageWindowFinishLoad);
@@ -574,10 +595,7 @@ app
   .catch((error) => logger.error('Error occurred when starting the app.', { error }));
 
 app.on('activate', () => {
-  if (mainWindow) {
-    if (!mainWindow.isVisible()) mainWindow.show();
-    mainWindow.focus();
-  }
+  showAndRestoreMainWindow();
 });
 
 app.on('window-all-closed', () => {
@@ -871,8 +889,7 @@ function manageAppResizeEvent() {
 async function handleSecondInstances(_: unknown, argv: string[]) {
   logger.debug('User requested for a second instance of the app.');
   if (app.hasSingleInstanceLock()) {
-    if (mainWindow?.isMinimized()) mainWindow?.restore();
-    mainWindow?.focus();
+    showAndRestoreMainWindow();
   }
   process.argv = argv;
 
@@ -984,16 +1001,10 @@ export function updateTraySingleClickBehavior(traySingleClickTogglesWindow: bool
   tray.removeAllListeners('double-click');
 
   if (traySingleClickTogglesWindow) {
-    tray.addListener('click', () => {
-      if (mainWindow.isVisible()) mainWindow.hide();
-      else mainWindow.show();
-    });
+    tray.addListener('click', toggleMainWindowVisibility);
   } else {
     tray.addListener('click', () => tray.popUpContextMenu(trayContextMenu));
-    tray.addListener('double-click', () => {
-      if (mainWindow.isVisible()) mainWindow.hide();
-      else mainWindow.show();
-    });
+    tray.addListener('double-click', toggleMainWindowVisibility);
   }
 
   saveUserSettings({ traySingleClickTogglesWindow });
