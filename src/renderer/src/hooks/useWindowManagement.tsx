@@ -145,7 +145,7 @@ export function useWindowManagement(
   );
 
   /**
-   * Updates the browser/window title bar with current song information prefixed with "Nora".
+   * Updates the browser/window title bar with current song information prefixed with "NoraX".
    * Displays song title and artist names if available.
    */
   const addSongTitleToTitleBar = useCallback(() => {
@@ -157,13 +157,13 @@ export function useWindowManagement(
             .filter(Boolean)
             .join(', ')
         : '';
-      document.title = artistNames ? `Nora — ${title} - ${artistNames}` : `Nora — ${title}`;
+      document.title = artistNames ? `NoraX — ${title} - ${artistNames}` : `NoraX — ${title}`;
     }
   }, []);
 
-  /** Resets the browser/window title bar to the default "Nora" title. */
+  /** Resets the browser/window title bar to the default "NoraX" title. */
   const resetTitleBarInfo = useCallback(() => {
-    document.title = `Nora`;
+    document.title = `NoraX`;
   }, []);
 
   /**

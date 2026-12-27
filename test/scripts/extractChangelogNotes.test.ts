@@ -53,17 +53,17 @@ describe('extractChangelogNotes', () => {
     expect(notes).toContain('This is a pre-release software. Expect bugs.');
     expect(notes).toContain('The database of the app was upgraded to a newer version');
     expect(notes).toContain('This app has currently only been tested on `Windows` and `MacOS`.');
-    expect(notes).toContain('xattr -cr /Applications/Nora.app');
+    expect(notes).toContain('xattr -cr /Applications/NoraX.app');
     expect(notes).toContain(
       '<!-- [disabled: Incomplete major-version notice — remove comment tags to enable]'
     );
     expect(notes).not.toContain('release-flags:');
     expect(notes).toContain(
-      '![Nora v4.0.0-alpha.7 artwork](https://raw.githubusercontent.com/Sandakan/Nora/master/resources/other/release%20artworks/whats-new-v4.0.0-alpha.7.webp)'
+      '![Nora v4.0.0-alpha.7 artwork](https://raw.githubusercontent.com/kleqing/NoraX/main/resources/other/release%20artworks/whats-new-v4.0.0-alpha.7.webp)'
     );
     expect(notes).not.toContain('- Stable release.');
     expect(
-      notes.endsWith('Full Changelog: https://github.com/Sandakan/Nora/blob/master/CHANGELOG.md')
+      notes.endsWith('Full Changelog: https://github.com/kleqing/NoraX/blob/main/CHANGELOG.md')
     ).toBe(true);
   });
 

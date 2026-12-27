@@ -16,6 +16,10 @@ const mockApp = {
   isPackaged: true
 };
 
+const mockAppPreferences = vi.hoisted(() => ({
+  autoUpdateEnabled: false
+}));
+
 class MockAutoUpdater extends EventEmitter {
   autoDownload = true;
   forceDevUpdateConfig = false;
@@ -36,6 +40,10 @@ vi.mock('electron-updater', () => ({
       return mockAutoUpdater;
     }
   }
+}));
+
+vi.mock('../../../package.json', () => ({
+  appPreferences: mockAppPreferences
 }));
 
 vi.mock('../../../src/main/logger', () => ({
@@ -60,8 +68,41 @@ describe('src/main/update', () => {
     vi.resetModules();
     vi.clearAllMocks();
     mockApp.isPackaged = true;
+    mockAppPreferences.autoUpdateEnabled = true;
     mockCheckIfConnectedToInternet.mockReturnValue(true);
     mockAutoUpdater = new MockAutoUpdater();
+  });
+
+  it('ships with auto updates disabled by default', async () => {
+    const packageJson = await vi.importActual<{
+      appPreferences: { autoUpdateEnabled?: boolean };
+    }>('../../../package.json');
+
+    expect(packageJson.appPreferences.autoUpdateEnabled).toBe(false);
+  });
+
+  it('skips checks, downloads, and installs when auto updates are disabled', async () => {
+    mockAppPreferences.autoUpdateEnabled = false;
+    const {
+      default: checkForUpdates,
+      downloadAppUpdate,
+      getAppUpdateStatus,
+      quitAndInstallAppUpdate
+    } = await import('../../../src/main/update');
+
+    await expect(checkForUpdates({ isManual: true })).resolves.toEqual({ state: 'UNKNOWN' });
+    expect(getAppUpdateStatus()).toEqual({ state: 'UNKNOWN' });
+    expect(mockWebContentsSend).toHaveBeenCalledWith('app/updateStateChange', {
+      state: 'UNKNOWN'
+    });
+
+    await expect(downloadAppUpdate()).resolves.toBeUndefined();
+    quitAndInstallAppUpdate();
+
+    expect(mockAutoUpdater.checkForUpdates).not.toHaveBeenCalled();
+    expect(mockAutoUpdater.downloadUpdate).not.toHaveBeenCalled();
+    expect(mockAutoUpdater.quitAndInstall).not.toHaveBeenCalled();
+    expect(getAppUpdateStatus()).toEqual({ state: 'UNKNOWN' });
   });
 
   it('skips check in unpackaged dev mode and resolves to UNKNOWN', async () => {

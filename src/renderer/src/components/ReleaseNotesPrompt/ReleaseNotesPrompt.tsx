@@ -5,7 +5,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import rawChangelog from '../../../../../CHANGELOG.md?raw';
-import { version, releaseNotes as currentReleaseNotes, urls } from '../../../../../package.json';
+import {
+  appPreferences,
+  version,
+  releaseNotes as currentReleaseNotes,
+  urls
+} from '../../../../../package.json';
 import useNetworkConnectivity from '../../hooks/useNetworkConnectivity';
 import { parseChangelog } from '../../utils/parseChangelog';
 import Checkbox from '../Checkbox';
@@ -68,7 +73,10 @@ const ReleaseNotesPrompt = () => {
     if (!isOnline) return;
 
     const currentState = store.state.appUpdateInfo.state;
-    if (currentState === 'UNKNOWN' || currentState === 'ERROR') {
+    if (
+      appPreferences.autoUpdateEnabled &&
+      (currentState === 'UNKNOWN' || currentState === 'ERROR')
+    ) {
       void window.api.appUpdates.checkForUpdates({ isManual: false });
     }
 
@@ -147,7 +155,7 @@ const ReleaseNotesPrompt = () => {
           {isOnline && latestUpdatedInfo?.artwork && (
             <div className="version-artwork-container mb-4 p-4 empty:mb-0 empty:p-0">
               <Img
-                src={`${urls.raw_repository_url}master${latestUpdatedInfo.artwork}`}
+                src={`${urls.raw_repository_url}main${latestUpdatedInfo.artwork}`}
                 fallbackSrc={latestUpdatedInfo.artwork}
                 className="mx-auto rounded-lg"
                 alt=""

@@ -53,7 +53,7 @@ export async function getDeezerArtistIdsFromMusicBrainz(mbid: string): Promise<s
     const url = `${MUSICBRAINZ_BASE_URL}artist/${encodeURIComponent(mbid.trim())}?inc=url-rels&fmt=json`;
     const res = await fetchWithTimeout(url, {
       Accept: 'application/json',
-      'User-Agent': `Nora/${version} (https://github.com/Sandakan/Nora)`
+      'User-Agent': `NoraX/${version} (https://github.com/kleqing/NoraX)`
     });
 
     if (!res.ok) {

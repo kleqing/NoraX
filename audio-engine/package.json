@@ -1,7 +1,7 @@
 {
   "name": "audio-engine",
   "version": "0.1.0",
-  "description": "Native Rust Audio Engine for Nora Music Player",
+  "description": "Native Rust Audio Engine for NoraX (based on Nora by Sandakan Nipunajith)",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [

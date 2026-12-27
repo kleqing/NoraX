@@ -1,12 +1,12 @@
 appId: com.sandakannipunajith.nora
-productName: Nora
-executableName: Nora
-copyright: Copyright © 2024 Sandakan Nipunajith
+productName: NoraX
+executableName: NoraX
+copyright: Copyright © 2024 Sandakan Nipunajith and NoraX Contributors
 icon: ./build/icon.ico
 artifactName: '${productName}-v${version}-${os}-${arch}.${ext}'
 
 extraMetadata:
-  description: Nora
+  description: NoraX
 
 directories:
   buildResources: build
@@ -74,7 +74,7 @@ fileAssociations:
     role: Editor
 
 win:
-  executableName: Nora
+  executableName: NoraX
   target:
     - target: nsis
       arch:
@@ -120,7 +120,7 @@ linux:
     - rpm
     # - dir
   category: AudioVideo
-  synopsis: 'An elegant music player built using Electron and React. Inspired by Oto Music for Android by Piyush Mamidwar.'
+  synopsis: 'An elegant music player built using Electron and React. Based on Nora by Sandakan Nipunajith; inspired by Oto Music for Android by Piyush Mamidwar.'
 
 npmRebuild: false
 

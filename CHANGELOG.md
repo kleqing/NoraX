@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated npm and Rust Cargo dependencies to latest compatible versions (including Electron 45.6.2, Vite 8.4.2, TanStack Router/Query, PGlite 0.6.3, and Material Symbols 0.50.0).
 
+## [1.0.0] - 2026-12-27
+
+### Changed
+
+- Rebranded the application as **NoraX** (v1.0.0), based on Nora by Sandakan Nipunajith.
+- Updated app metadata, title bar, tray, About page, Discord RPC, ListenBrainz, lyrics metadata, and documentation to use the NoraX name and repository links.
+- Kept the original MIT license and added explicit credit to Nora by Sandakan Nipunajith.
+- Disabled automatic update checks by default until a NoraX release feed is configured.
+- Preserved the legacy `%APPDATA%\nora` userData folder, `nora://` protocol, and existing database file for compatibility with existing libraries and settings.
+
 ## [4.0.0-alpha.10] - 2026-12-07
 
 <!-- release-flags: prerelease, incomplete-major, linux-untested -->
@@ -1159,7 +1169,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a lyrics pane which shows lyrics according to the current song.
 - Instant identification of newly added songs.
 
-[Unreleased]: https://github.com/Sandakan/Nora/compare/v4.0.0-alpha.10...HEAD
+[Unreleased]: https://github.com/kleqing/NoraX/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/kleqing/NoraX/releases/tag/v1.0.0
 [4.0.0-alpha.10]: https://github.com/Sandakan/Nora/compare/v4.0.0-alpha.9...v4.0.0-alpha.10
 [4.0.0-alpha.9]: https://github.com/Sandakan/Nora/compare/v4.0.0-alpha.8...v4.0.0-alpha.9
 [4.0.0-alpha.8]: https://github.com/Sandakan/Nora/compare/v4.0.0-alpha.7...v4.0.0-alpha.8

@@ -19,13 +19,13 @@ const AudioFeatureExplainerPrompt = () => {
         <p className="mb-4">
           {t(
             'audioFeatureExplainerPrompt.intro',
-            'To recommend music that naturally matches what you love, Nora looks beyond basic metadata like genres and artist names by listening to the actual acoustic texture of your tracks.'
+            'To recommend music that naturally matches what you love, NoraX looks beyond basic metadata like genres and artist names by listening to the actual acoustic texture of your tracks.'
           )}
         </p>
 
         <h4 className="text-font-color-highlight dark:text-dark-font-color-highlight mt-4 mb-2 flex items-center text-lg font-semibold">
           <span className="material-icons-round mr-2 text-2xl">graphic_eq</span>
-          {t('audioFeatureExplainerPrompt.whatWeMeasureTitle', 'What Nora Measures')}
+          {t('audioFeatureExplainerPrompt.whatWeMeasureTitle', 'What NoraX Measures')}
         </h4>
         <ul className="marker:text-font-color-highlight dark:marker:text-dark-font-color-highlight mb-4 list-inside list-disc space-y-2 pl-4">
           <li>
@@ -64,7 +64,7 @@ const AudioFeatureExplainerPrompt = () => {
         <p className="mb-4">
           {t(
             'audioFeatureExplainerPrompt.privacyDesc',
-            'Your audio files never leave your computer. All processing is computed entirely on your device using Nora’s native audio engine. No audio data, recordings, or song files are ever uploaded to cloud services or external servers.'
+            'Your audio files never leave your computer. All processing is computed entirely on your device using NoraX’s native audio engine. No audio data, recordings, or song files are ever uploaded to cloud services or external servers.'
           )}
         </p>
 
@@ -75,7 +75,7 @@ const AudioFeatureExplainerPrompt = () => {
         <p>
           {t(
             'audioFeatureExplainerPrompt.safetyDesc',
-            'Your music files are strictly read-only and are never modified or rewritten. Analysis runs quietly in the background with minimal CPU usage, and you can pause or resume it at any time. Even when paused, Nora gently analyzes songs as you play them so your recommendations stay fresh without putting extra load on your system.'
+            'Your music files are strictly read-only and are never modified or rewritten. Analysis runs quietly in the background with minimal CPU usage, and you can pause or resume it at any time. Even when paused, NoraX gently analyzes songs as you play them so your recommendations stay fresh without putting extra load on your system.'
           )}
         </p>
       </div>

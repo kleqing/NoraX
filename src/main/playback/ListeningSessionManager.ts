@@ -276,8 +276,8 @@ export class ListeningSessionManager {
       smallImageText: firstArtistWithArtwork ? firstArtistWithArtwork.name : 'Playing a song',
       buttons: [
         {
-          label: 'Nora on GitHub',
-          url: 'https://github.com/Sandakan/Nora/'
+          label: 'NoraX on GitHub',
+          url: 'https://github.com/kleqing/NoraX/'
         }
       ]
     };

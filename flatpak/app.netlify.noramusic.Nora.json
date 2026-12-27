@@ -25,12 +25,12 @@
   },
   "modules": [
     {
-      "name": "Nora",
+      "name": "NoraX",
       "buildsystem": "simple",
       "build-options": {
         "env": {
-          "XDG_CACHE_HOME": "/run/build/Nora/flatpak-node/cache",
-          "npm_config_cache": "/run/build/Nora/flatpak-node/npm-cache",
+          "XDG_CACHE_HOME": "/run/build/NoraX/flatpak-node/cache",
+          "npm_config_cache": "/run/build/NoraX/flatpak-node/npm-cache",
           "npm_config_offline": "true"
         }
       },
@@ -58,7 +58,7 @@
         {
           "type": "script",
           "dest-filename": "run.sh",
-          "commands": ["cd /", "zypak-wrapper.sh /app/main/Nora --ozone-platform-hint=auto \"$@\""]
+          "commands": ["cd /", "zypak-wrapper.sh /app/main/NoraX --ozone-platform-hint=auto \"$@\""]
         }
       ]
     }

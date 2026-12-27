@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Colorize-logs.ts — NDJSON log colorizer and tailer for Nora
+ * Colorize-logs.ts — NDJSON log colorizer and tailer for NoraX
  *
  * Usage: yarn colorize-logs [--path <file>] [--no-follow] [--levels <levels>] [--depth N]
  * [--use-env-log-path] [--show-latest] [--help]

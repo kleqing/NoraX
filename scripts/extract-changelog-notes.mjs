@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const RAW_REPO_BASE_URL = 'https://raw.githubusercontent.com/Sandakan/Nora/master/';
+const RAW_REPO_BASE_URL = 'https://raw.githubusercontent.com/kleqing/NoraX/main/';
 const FULL_CHANGELOG_FOOTER =
-  'Full Changelog: https://github.com/Sandakan/Nora/blob/master/CHANGELOG.md';
+  'Full Changelog: https://github.com/kleqing/NoraX/blob/main/CHANGELOG.md';
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -61,9 +61,9 @@ const RELEASE_NOTICES = [
     key: 'macos-unsigned',
     label: 'macOS unsigned build Gatekeeper workaround',
     body: `> [!NOTE]
-> **macOS Unsigned Build:** Nora's macOS builds are not Apple-notarized. If Gatekeeper blocks launch or shows *"Nora is damaged and can't be opened"*, run:
+> **macOS Unsigned Build:** NoraX's macOS builds are not Apple-notarized. If Gatekeeper blocks launch or shows *"NoraX is damaged and can't be opened"*, run:
 > \`\`\`bash
-> xattr -cr /Applications/Nora.app
+> xattr -cr /Applications/NoraX.app
 > \`\`\``
   }
 ];

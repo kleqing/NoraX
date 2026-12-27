@@ -1,6 +1,6 @@
 # colorize-logs
 
-NDJSON log colorizer and tailer for Nora (companion docs).
+NDJSON log colorizer and tailer for NoraX (companion docs).
 
 ## Synopsis
 

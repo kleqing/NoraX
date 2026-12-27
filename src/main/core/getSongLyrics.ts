@@ -37,7 +37,7 @@ const fetchLyricsFromAudioSource = async (songPath: string) => {
 
       return undefined;
     }
-    logger.warn(`Nora doesn't support reading lyrics metadata from songs in ${songExt} format.`, {
+    logger.warn(`NoraX doesn't support reading lyrics metadata from songs in ${songExt} format.`, {
       songPath,
       songExt
     });

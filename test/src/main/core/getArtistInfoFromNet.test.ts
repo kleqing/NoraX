@@ -111,7 +111,7 @@ describe('getArtistInfoFromNet', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toEqual(
-      expect.objectContaining({ 'User-Agent': expect.stringMatching(/^Nora\//) })
+      expect.objectContaining({ 'User-Agent': expect.stringMatching(/^NoraX\//) })
     );
     expect(dataUpdateEvent).toHaveBeenCalledWith('artists/artworks');
   });

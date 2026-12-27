@@ -82,7 +82,7 @@ const ReindexFeaturesConfirmPrompt = () => {
         <p className="mb-4">
           {t(
             'settingsPage.reindexDescription',
-            'Audio features empower Nora to generate personalized recommendations, radio queues, and sound similarity matching based on acoustic DSP analysis.'
+            'Audio features empower NoraX to generate personalized recommendations, radio queues, and sound similarity matching based on acoustic DSP analysis.'
           )}
         </p>
 

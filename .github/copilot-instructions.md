@@ -1,13 +1,13 @@
-# Nora - GitHub Copilot Instructions
+# NoraX - GitHub Copilot Instructions
 
-> **AI Coding Agent Guidelines for Nora Music Player**  
+> **AI Coding Agent Guidelines for NoraX Music Player (based on Nora by Sandakan Nipunajith)**  
 > Generated to help AI agents understand architectural patterns, conventions, and development workflows.
 
 ---
 
 ## 🎯 Project Overview
 
-**Nora** is an elegant, feature-rich music player built with Electron and React, inspired by Oto Music (Android). It
+**NoraX** is an elegant, feature-rich music player built with Electron and React, based on Nora by Sandakan Nipunajith and inspired by Oto Music (Android). It
 emphasizes simplicity, beautiful design, and essential music management features that default music apps often lack.
 
 ### Core Technologies
@@ -82,7 +82,7 @@ nora/
 
 ## 🖥️ Main Process Architecture (Electron)
 
-The main process is the heart of Nora's Electron application, handling system-level operations, database management,
+The main process is the heart of NoraX's Electron application, handling system-level operations, database management,
 file system watching, and IPC communication.
 
 ### Main Process Entry Point (`src/main/main.ts`)
@@ -1130,7 +1130,7 @@ For detailed TanStack Query patterns, see the **TanStack Query Patterns skill**.
 ### Agent Skills
 
 - **TanStack Query Patterns** (`.agents/skills/tanstack-query-patterns/SKILL.md`): Comprehensive guide for creating and
-  consuming queries following Nora conventions (query module organization, file structure, error handling, cache
+  consuming queries following NoraX conventions (query module organization, file structure, error handling, cache
   invalidation, debugging)
 
 ---
@@ -1162,5 +1162,5 @@ When making changes:
 
 ---
 
-_This document is maintained to help AI coding agents be immediately productive in the Nora codebase. Update as
+_This document is maintained to help AI coding agents be immediately productive in the NoraX codebase. Update as
 architectural patterns evolve._

@@ -19,12 +19,15 @@ const DEFAULT_EXPORT_DIALOG_OPTIONS: OpenDialogOptions = {
 const userDataPath = app.getPath('userData');
 export const songCoversFolderPath = path.join(userDataPath, 'song_covers');
 
+const EXPORT_FOLDER_NAME = 'NoraX exports';
+const LEGACY_EXPORT_FOLDER_NAME = 'Nora exports';
+
 const warningMessage = `***** IMPORTANT *****
 
-Please do not try to edit the contents of the 'Nora exports' folder.
+Please do not try to edit the contents of the '${EXPORT_FOLDER_NAME}' folder.
 
 This will most likely break the app in your system and you won't be able
-to restore your data in Nora again.
+to restore your data in NoraX again.
 
 These files are in plain-text to show users that there's nothing to hide 
 in these config files.
@@ -62,14 +65,19 @@ const exportAppData = async () => {
 
   try {
     if (Array.isArray(destinations) && destinations.length > 0) {
+      const selectedDestination = destinations[0];
+      const selectedFolderName = path.basename(selectedDestination);
       const destination =
-        path.basename(destinations[0]) === 'Nora exports'
-          ? destinations[0]
-          : path.join(destinations[0], 'Nora exports');
+        selectedFolderName === EXPORT_FOLDER_NAME ||
+        selectedFolderName === LEGACY_EXPORT_FOLDER_NAME
+          ? selectedDestination
+          : path.join(selectedDestination, EXPORT_FOLDER_NAME);
       const { exist } = await makeDir(destination);
 
       if (exist) {
-        logger.debug(`'Nora exports' folder already exists. Will re-write contents of the folder.`);
+        logger.debug(
+          `'${path.basename(destination)}' folder already exists. Will re-write contents of the folder.`
+        );
       }
 
       for (let i = 0; i < operations.length; i++) {

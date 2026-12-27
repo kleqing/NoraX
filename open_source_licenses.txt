@@ -1,4 +1,4 @@
-NORA
+NORAX (based on NORA by Sandakan Nipunajith)
 =====================
 
 MIT License

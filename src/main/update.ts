@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import electronUpdater from 'electron-updater';
 
+import { appPreferences } from '../../package.json';
 import logger from './logger';
 import { checkIfConnectedToInternet, mainWindow, sendMessageToRenderer } from './main';
 
@@ -120,6 +121,11 @@ electronUpdater.autoUpdater.on('update-downloaded', (info) => {
 });
 
 export async function downloadAppUpdate() {
+  if (!appPreferences.autoUpdateEnabled) {
+    logger.debug('Skipping app update download because no update feed is configured.');
+    return undefined;
+  }
+
   if (currentUpdateStatus.state === 'DOWNLOADING') {
     logger.info('App update download already in progress.');
     return undefined;
@@ -148,6 +154,11 @@ export async function downloadAppUpdate() {
 }
 
 export function quitAndInstallAppUpdate() {
+  if (!appPreferences.autoUpdateEnabled) {
+    logger.debug('Skipping app update install because no update feed is configured.');
+    return;
+  }
+
   logger.info('User requested to quit and install app update.');
   setImmediate(() => electronUpdater.autoUpdater.quitAndInstall());
 }
@@ -156,6 +167,16 @@ export default async function checkForUpdates(options?: {
   isManual?: boolean;
 }): Promise<AppUpdateStatus> {
   const isManual = options?.isManual ?? false;
+
+  // NoraX does not have its own release feed yet. Keep update checks disabled so builds
+  // never fetch or install releases from the upstream Nora repository.
+  if (!appPreferences.autoUpdateEnabled) {
+    logger.debug('Skipping app update check because no update feed is configured.', {
+      isManual
+    });
+    broadcastUpdateStatus({ state: 'UNKNOWN' });
+    return currentUpdateStatus;
+  }
 
   if (currentUpdateStatus.state === 'DOWNLOADING' || currentUpdateStatus.state === 'DOWNLOADED') {
     return currentUpdateStatus;

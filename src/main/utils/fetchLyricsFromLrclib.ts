@@ -47,7 +47,7 @@ const parseLrclibResponseData = (
   if ('statusCode' in data) return undefined;
 
   const lyricsArr: string[] = [];
-  lyricsArr.push(`[re:Nora (https://github.com/Sandakan/Nora)]`);
+  lyricsArr.push(`[re:NoraX (https://github.com/kleqing/NoraX)]`);
   lyricsArr.push(`[ve:${version}]`);
   lyricsArr.push(`[ti:${data.trackName}]`);
   lyricsArr.push(`[ar:${data.artistName}]`);
@@ -84,7 +84,7 @@ const fetchLyricsFromLrclib = async (
   abortSignal?: AbortSignal
 ): Promise<ParsedLrclibLyrics | undefined> => {
   const headers = new Headers();
-  headers.append('User-Agent', `Nora ${version} (${repository.url})`);
+  headers.append('User-Agent', `NoraX ${version} (${repository.url})`);
 
   const url = new URL('/api/get', LRCLIB_BASE_URL);
 

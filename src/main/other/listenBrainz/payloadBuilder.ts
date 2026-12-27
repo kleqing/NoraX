@@ -17,9 +17,9 @@ export interface ListenMetadataInput {
 
 export function buildListenTrackMetadata(input: ListenMetadataInput): ListenTrackMetadata {
   const additionalInfo: ListenAdditionalInfo = {
-    media_player: 'Nora',
+    media_player: 'NoraX',
     media_player_version: version,
-    submission_client: 'Nora',
+    submission_client: 'NoraX',
     submission_client_version: version
   };
 

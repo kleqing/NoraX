@@ -355,12 +355,12 @@ jobs:
           if [ "${{ github.ref_type }}" = "tag" ]; then
             TAG="${{ github.ref_name }}"
             VERSION="${TAG#v}"
-            NAME="Nora ${TAG}"
+            NAME="NoraX ${TAG}"
           else
             PKG_VER=$(node -p "require('./package.json').version")
             TAG="v${PKG_VER}-draft.${{ github.run_number }}"
             VERSION="${PKG_VER}"
-            NAME="Nora ${TAG} (${{ github.sha }})"
+            NAME="NoraX ${TAG} (${{ github.sha }})"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"

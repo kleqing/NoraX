@@ -2,19 +2,19 @@
 <component type="desktop">
   <id>app.netlify.noramusic.Nora</id>
   <launchable type="desktop-id">app.netlify.noramusic.Nora.desktop</launchable>
-  <name>Nora</name>
+  <name>NoraX</name>
   <developer id="app.netlify.noramusic">
-    <name>Nora Music Developers</name>
+    <name>NoraX Contributors</name>
   </developer>
-  <summary>An elegant music player inspired from Oto Music</summary>
+  <summary>An elegant music player based on Nora by Sandakan Nipunajith</summary>
   <project_license>MIT</project_license>
   <metadata_license>MIT</metadata_license>
-  <url type="homepage">https://noramusic.netlify.app/</url>
-  <url type="bugtracker">https://github.com/Sandakan/Nora/issues</url>
-  <url type="vcs-browser">https://github.com/Sandakan/Nora</url>
+  <url type="homepage">https://github.com/kleqing/NoraX</url>
+  <url type="bugtracker">https://github.com/kleqing/NoraX/issues</url>
+  <url type="vcs-browser">https://github.com/kleqing/NoraX</url>
   <description>
     <p><em>Experience Everything a Music Player Should Have</em></p>
-    <p>Nora is an elegant music player built using Electron and React. It is inspired from Oto Music for Android by Piyush Mamidwar.</p>
+    <p>NoraX is an elegant music player built using Electron and React. It is based on Nora by Sandakan Nipunajith and inspired from Oto Music for Android by Piyush Mamidwar.</p>
     <p>With simplicity and design in mind, this app was made to overcome problems when using default music apps on platforms that lack essential features.</p>
     <p><em>App features</em></p>
     <ul>
@@ -33,48 +33,48 @@
   <screenshots>
     <screenshot type="default">
       <image>
-        https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%200.webp
+        https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%200.webp
       </image>
       <caption>Main artowork</caption>
     </screenshot>
     <screenshot>
-      <image>https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%201.webp</image>
+      <image>https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%201.webp</image>
       <caption>Support for online and offline lyrics</caption>
     </screenshot>
 
     <screenshot>
-      <image>https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%202.webp</image>
+      <image>https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%202.webp</image>
       <caption>Switch between light and dark mode</caption>
     </screenshot>
     <screenshot>
-      <image>https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%204.webp</image>
+      <image>https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%204.webp</image>
       <caption>Organize your music library with ease</caption>
     </screenshot>
     <screenshot>
-      <image>https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%205.webp</image>
+      <image>https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%205.webp</image>
       <caption>See how your favorite artists appear on songs and albums</caption>
     </screenshot>
     <screenshot>
-      <image>https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%206.webp</image>
+      <image>https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%206.webp</image>
       <caption>Keep your favorites closer to you</caption>
     </screenshot>
     <screenshot>
-      <image>https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%207.webp</image>
+      <image>https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%207.webp</image>
       <caption>Search through your music library easily and efficiently</caption>
     </screenshot>
     <screenshot>
-      <image>https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%208.webp</image>
+      <image>https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%208.webp</image>
       <caption>Edit song metadata and organize your library</caption>
     </screenshot>
     <screenshot>
-      <image>https://github.com/Sandakan/Nora/raw/refs/heads/master/resources/other/artwork%209.webp</image>
+      <image>https://github.com/kleqing/NoraX/raw/refs/heads/main/resources/other/artwork%209.webp</image>
       <caption>Listen with the mini player</caption>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.0" />
   <releases>
     <release version="3.1.0" date="2024-03-29">
-    <url type="details">https://github.com/Sandakan/Nora/blob/master/CHANGELOG.md#310-stable---2025-03-29</url>
+    <url type="details">https://github.com/kleqing/NoraX/blob/main/CHANGELOG.md#310-stable---2025-03-29</url>
     <description>
       <p>🎉 New Features and Updates</p>
       <ul>

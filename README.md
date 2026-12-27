@@ -1,34 +1,32 @@
 <div align="center">
 
-<img src="resources/other/nora_logo_banner.webp" alt="Nora Logo">
+<img src="resources/other/nora_logo_banner.webp" alt="NoraX Logo">
 
-# Nora Player
+# NoraX
 
 ### An elegant music player for the modern desktop
 
 Built with Electron, React, Rust (`audio-engine`), and PGlite • Inspired by [Oto Music](https://play.google.com/store/apps/details?id=com.piyush.music&gl=us)
 
-![GitHub all releases](https://img.shields.io/github/downloads/Sandakan/Nora/total?label=all%20time%20downloads&style=for-the-badge)
-![GitHub release (latest by date)](https://img.shields.io/github/downloads/Sandakan/Nora/latest/total?style=for-the-badge)
-![GitHub package.json version](https://img.shields.io/github/package-json/v/Sandakan/Nora?color=blue&label=latest%20version&style=for-the-badge)
+![GitHub all releases](https://img.shields.io/github/downloads/kleqing/NoraX/total?label=all%20time%20downloads&style=for-the-badge)
+![GitHub release (latest by date)](https://img.shields.io/github/downloads/kleqing/NoraX/latest/total?style=for-the-badge)
+![GitHub package.json version](https://img.shields.io/github/package-json/v/kleqing/NoraX?color=blue&label=latest%20version&style=for-the-badge)
 
-[![GitHub license](https://img.shields.io/github/license/Sandakan/Nora?style=for-the-badge)](https://github.com/Sandakan/Nora/blob/master/LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/Sandakan/Nora?style=for-the-badge)](https://github.com/Sandakan/Nora/issues)
-![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/Sandakan/Nora/build.yml?branch=master&style=for-the-badge)
+[![GitHub license](https://img.shields.io/github/license/kleqing/NoraX?style=for-the-badge)](https://github.com/kleqing/NoraX/blob/main/LICENSE.txt)
+[![GitHub issues](https://img.shields.io/github/issues/kleqing/NoraX?style=for-the-badge)](https://github.com/kleqing/NoraX/issues)
+![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/kleqing/NoraX/build.yml?branch=main&style=for-the-badge)
 
-[![Crowdin](https://badges.crowdin.net/nora/localized.svg)](https://crowdin.com/project/nora)
-
-[Download](https://github.com/Sandakan/Nora/releases/latest) • [Features](#-features) • [Build Guide](#-build-from-source) • [Changelog](/CHANGELOG.md) • [Discord](https://discord.gg/c5rGKnBs4y)
+[Download](https://github.com/kleqing/NoraX/releases/latest) • [Features](#-features) • [Build Guide](#-build-from-source) • [Changelog](/CHANGELOG.md)
 
 </div>
 
 ---
 
-## 🎯 Why Nora?
+## 🎯 Why NoraX?
 
-Nora reimagines desktop music playback with thoughtful design and powerful features. Built to overcome the limitations of default music apps, it provides an intuitive and beautiful experience that puts your music front and center.
+NoraX reimagines desktop music playback with thoughtful design and powerful features. Built to overcome the limitations of default music apps, it provides an intuitive and beautiful experience that puts your music front and center.
 
-![Nora Banner Artwork](/resources/other/artwork%200.webp)
+![NoraX Banner Artwork](/resources/other/artwork%200.webp)
 
 ## ✨ Features
 
@@ -47,13 +45,13 @@ Nora reimagines desktop music playback with thoughtful design and powerful featu
 - ✅ Discord Rich Presence integration
 - ✅ Mini-player mode, system tray / hide-on-close support, and OS media controls integration
 
-**Personalization & Updates**
+**Personalization**
 
 - ✅ Keep favorite songs and artists close to you
 - ✅ Read your favorite artist's biography
 - ✅ Create playlists that meet your needs
 - ✅ Personalized music recommendations, song radio, and Smart Auto-Play[^2]
-- ✅ Built-in background update checker with in-app notifications and changelog viewer
+- ✅ In-app release notes and changelog viewer
 
 **Customization**
 
@@ -65,13 +63,13 @@ Check out the [changelog](/CHANGELOG.md) to see what's new in the latest release
 
 ## 📥 Download
 
-Go to the **[Releases page](https://github.com/Sandakan/Nora/releases) > Assets > Choose your platform** or [download the latest version directly](https://github.com/Sandakan/Nora/releases/latest).
+Go to the **[Releases page](https://github.com/kleqing/NoraX/releases) > Assets > Choose your platform** or [download the latest version directly](https://github.com/kleqing/NoraX/releases/latest).
 
 > [!NOTE]
-> **macOS Unsigned Builds:** Nora's macOS builds are currently not notarized with an Apple Developer certificate. Gatekeeper may block the app or show _"Nora is damaged and can't be opened"_ after moving it to `/Applications`. Remove the quarantine extended attribute before launching:
+> **macOS Unsigned Builds:** NoraX's macOS builds are currently not notarized with an Apple Developer certificate. Gatekeeper may block the app or show _"NoraX is damaged and can't be opened"_ after moving it to `/Applications`. Remove the quarantine extended attribute before launching:
 >
 > ```bash
-> xattr -cr /Applications/Nora.app
+> xattr -cr /Applications/NoraX.app
 > ```
 
 ## 📸 Gallery
@@ -92,25 +90,6 @@ Go to the **[Releases page](https://github.com/Sandakan/Nora/releases) > Assets 
 
 ![Listen with the mini player](/resources/other/artwork%208.webp)
 
-## 💬 What People Say
-
-<div align="center">
-
-> _"A sleek music player with a modern design, this solution seeks to provide users with a seamless experience when it comes to listening to their favorite local tunes."_  
-> — Robert Condorache, [Softpedia](https://www.softpedia.com/get/Multimedia/Audio/Audio-Players/Oto-Music-for-Desktop.shtml)
-
----
-
-> _"The application interface adopts rounded corners in a large area, the fonts and icons are round and cute, and the visual effect is very comfortable."_  
-> — [Apps Worth Watching in the Near Future • SSPAI](https://sspai.com/post/78669)
-
----
-
-> _"Just found the most beautiful music player for Windows: Nora"_  
-> — [r/windowsapps • Reddit](https://www.reddit.com/r/windowsapps/comments/11xgg99/just_found_the_most_beautiful_music_player_for/)
-
-</div>
-
 ## 🛠 Build From Source
 
 ### Prerequisites
@@ -123,13 +102,13 @@ Go to the **[Releases page](https://github.com/Sandakan/Nora/releases) > Assets 
 Clone the repository
 
 ```bash
-git clone https://github.com/Sandakan/Nora
+git clone https://github.com/kleqing/NoraX
 ```
 
 Navigate to project folder
 
 ```bash
-cd Nora
+cd NoraX
 ```
 
 Install dependencies
@@ -159,26 +138,26 @@ npm run build
 > [!TIP]
 > If you encounter issues (such as `Error: Electron uninstall` or audio engine build errors), check out the [Troubleshooting Guide](docs/TROUBLESHOOTING.md).
 
-## 📊 Star History
+## 🙏 Credits
 
-[![Star History Chart](https://api.star-history.com/svg?repos=Sandakan/Nora&type=Date)](https://star-history.com/#Sandakan/Nora&Date)
+NoraX is a fork of **Nora**, originally created by **Sandakan Nipunajith**:
+
+- Original project: [Sandakan/Nora](https://github.com/Sandakan/Nora)
+- Based on Nora by Sandakan Nipunajith
+- Inspired by [Oto Music for Android](https://play.google.com/store/apps/details?id=com.piyush.music&gl=us) by Piyush Mamidwar
+
+NoraX keeps the original MIT license and copyright notices. See [LICENSE.txt](/LICENSE.txt) for details.
 
 ## 🤝 Feedback & Contributing
 
-Have feedback, bug reports, or feature requests? Reach out through:
-
-- [Discord Server](https://discord.gg/c5rGKnBs4y)
-- [Email](mailto:sandakannipunajith@gmail.com)
-- [GitHub Issues](https://github.com/Sandakan/Nora/issues)
-
-Help translate Nora on [Crowdin](https://crowdin.com/project/nora)!
+Have feedback, bug reports, or feature requests? Open an issue on [GitHub Issues](https://github.com/kleqing/NoraX/issues).
 
 ---
 
 <div align="center">
 
-Made with ❤️ by Sandakan Nipunajith  
-Love, Sri Lanka
+Made with ❤️ by NoraX Contributors  
+Based on Nora by Sandakan Nipunajith
 
 _All songs, artists, albums, and cover art used in demonstrations are property of their respective owners and used for illustrative purposes only. All copyrights are respected._
 

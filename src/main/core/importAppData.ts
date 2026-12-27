@@ -14,10 +14,40 @@ const requiredItemsForImport = ['nora.pglite.db.sql', 'song_covers'];
 
 const optionalItemsForImport = ['user_preferences.json'];
 
+const EXPORTED_DATA_FOLDER_NAMES = ['NoraX exports', 'Nora exports'];
+
 const DEFAULT_EXPORT_DIALOG_OPTIONS: OpenDialogOptions = {
-  title: `Select a Destination where you saved Nora's Exported App Data`,
+  title: `Select a Destination where you saved NoraX's Exported App Data`,
   buttonLabel: 'Select Destination',
   properties: ['openDirectory', 'createDirectory']
+};
+
+const hasRequiredItems = (entries: string[]) =>
+  requiredItemsForImport.every((item) => entries.includes(item));
+
+/**
+ * Resolves the selected folder, also accepting a parent folder containing a NoraX/Nora exports
+ * directory for compatibility with backups created before the rebrand.
+ */
+const resolveImportDirectory = async (selectedDirectory: string) => {
+  const selectedEntries = await fs.readdir(selectedDirectory);
+  if (hasRequiredItems(selectedEntries)) {
+    return { importDir: selectedDirectory, entries: selectedEntries };
+  }
+
+  for (const folderName of EXPORTED_DATA_FOLDER_NAMES) {
+    const candidate = path.join(selectedDirectory, folderName);
+    try {
+      const candidateEntries = await fs.readdir(candidate);
+      if (hasRequiredItems(candidateEntries)) {
+        return { importDir: candidate, entries: candidateEntries };
+      }
+    } catch {
+      // Not an exported data folder; try the next candidate.
+    }
+  }
+
+  return { importDir: selectedDirectory, entries: selectedEntries };
 };
 
 const importRequiredData = async (importDir: string) => {
@@ -78,9 +108,7 @@ const importAppData = async () => {
     sendMessageToRenderer({ messageCode: 'APPDATA_IMPORT_STARTED' });
 
     if (Array.isArray(destinations) && destinations.length > 0) {
-      const importDir = destinations[0];
-
-      const entries = await fs.readdir(importDir);
+      const { importDir, entries } = await resolveImportDirectory(destinations[0]);
 
       const doesRequiredItemsExist = requiredItemsForImport.every((item) => {
         const isExist = entries.includes(item);

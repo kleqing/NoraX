@@ -74,8 +74,8 @@ describe('ListenBrainz submitListen & payloadBuilder', () => {
         duration_ms: 215400,
         tracknumber: 3,
         discnumber: 1,
-        media_player: 'Nora',
-        submission_client: 'Nora'
+        media_player: 'NoraX',
+        submission_client: 'NoraX'
       })
     });
   });

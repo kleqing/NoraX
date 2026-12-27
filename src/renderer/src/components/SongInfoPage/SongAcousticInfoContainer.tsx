@@ -102,7 +102,7 @@ const SongAcousticInfoContainer = ({ songId }: Props) => {
               <p className="text-font-color-dimmed dark:text-dark-font-color-dimmed mb-3 text-sm">
                 {t(
                   'songInfoPage.songNotIndexedDesc',
-                  'This song has not been acoustically analyzed yet. Acoustic features help Nora provide sound-matching recommendations and radio queues.'
+                  'This song has not been acoustically analyzed yet. Acoustic features help NoraX provide sound-matching recommendations and radio queues.'
                 )}
               </p>
               <Button

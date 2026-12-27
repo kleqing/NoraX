@@ -40,12 +40,12 @@ const TitleBar = memo(() => {
             <Img
               className={`mr-2 aspect-square h-7 w-7 rounded-md p-1 shadow-md`}
               src={LightModeLogo}
-              alt="Nora Logo"
+              alt="NoraX Logo"
             />
           </span>
           <span className="app-name-container">
             <span>
-              Nora
+              NoraX
               <sup
                 className={`app-version text-font-color-highlight dark:text-dark-font-color-highlight ml-1 cursor-pointer text-[0.6rem] font-semibold uppercase ${
                   bodyBackgroundImage && 'text-dark-font-color-highlight!'

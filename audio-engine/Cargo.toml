@@ -2,8 +2,8 @@
 name = "audio-engine"
 version = "0.1.0"
 edition = "2021"
-authors = ["Sandakan Nipunajith <adsandakannipunajith2003@outlook.com>"]
-description = "Native Rust Audio Engine for Nora Music Player (cpal + symphonia + rubato)"
+authors = ["NoraX Contributors", "Sandakan Nipunajith"]
+description = "Native Rust Audio Engine for NoraX (based on Nora by Sandakan Nipunajith) (cpal + symphonia + rubato)"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

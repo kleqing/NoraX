@@ -113,7 +113,7 @@ export async function listenBrainzFetch<T>(
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
-    'User-Agent': `Nora/${version} (https://github.com/Sandakan/Nora)`
+    'User-Agent': `NoraX/${version} (https://github.com/kleqing/NoraX)`
   };
 
   if (options.token) {

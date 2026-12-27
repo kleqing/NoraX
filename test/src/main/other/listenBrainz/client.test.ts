@@ -63,7 +63,7 @@ describe('ListenBrainz client', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://api.listenbrainz.org/1/validate-token?foo=bar');
     expect((init.headers as Record<string, string>).Authorization).toBe('Token my-secret-token');
-    expect((init.headers as Record<string, string>)['User-Agent']).toMatch(/^Nora\//);
+    expect((init.headers as Record<string, string>)['User-Agent']).toMatch(/^NoraX\//);
   });
 
   it('classifies 401 as permanent error and 429 as rate-limited transient error', async () => {

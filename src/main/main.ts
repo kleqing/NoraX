@@ -1,3 +1,4 @@
+import './anchorUserData';
 import os from 'os';
 import path, { join } from 'path';
 
@@ -25,7 +26,7 @@ import {
 import sharp from 'sharp';
 
 import { version, appPreferences } from '../../package.json';
-import noraAppIcon from '../../resources/logo_light_mode.png?asset';
+import noraxAppIcon from '../../resources/logo_light_mode.png?asset';
 import roundTo from '../common/roundTo';
 import audioEngine, { clearSmtcCoversFolder } from './core/audioEngine';
 import changeAppTheme from './core/changeAppTheme';
@@ -158,7 +159,7 @@ const toggleMainWindowVisibility = (): void => {
 };
 
 const appIcon = nativeImage
-  .createFromPath(noraAppIcon)
+  .createFromPath(noraxAppIcon)
   .resize(process.platform === 'darwin' ? { width: 15, height: 15 } : { width: 50, height: 50 });
 
 // dotenv.config({ debug: true });
@@ -182,7 +183,7 @@ const APP_INFO = {
   }
 };
 
-logger.info(`Starting up Nora`, { APP_INFO });
+logger.info(`Starting up NoraX`, { APP_INFO });
 
 function launchExtensionBackgroundWorkers(session = electronSession.defaultSession) {
   return Promise.all(
@@ -314,7 +315,7 @@ const createWindow = async () => {
     height: 700,
     minHeight: 500,
     minWidth: 700,
-    title: 'Nora',
+    title: 'NoraX',
     webPreferences: {
       zoomFactor: currentWindowZoomFactor,
       preload: path.resolve(import.meta.dirname, '../preload/index.mjs')
@@ -459,7 +460,7 @@ app
     tray = new Tray(appIcon);
     trayContextMenu = Menu.buildFromTemplate([
       {
-        label: 'Show/Hide Nora',
+        label: 'Show/Hide NoraX',
         type: 'normal',
         click: () => toggleMainWindowVisibility(),
         role: 'hide'
@@ -469,7 +470,7 @@ app
     ]);
 
     tray.setContextMenu(trayContextMenu);
-    tray.setToolTip('Nora');
+    tray.setToolTip('NoraX');
 
     if (traySingleClickTogglesWindow) {
       tray.addListener('click', toggleMainWindowVisibility);
@@ -575,7 +576,7 @@ app
       })();
 
       void flushListenBrainzQueue();
-      checkForUpdates();
+      if (appPreferences.autoUpdateEnabled) checkForUpdates();
       //  / / / / / / / / / / / GLOBAL SHORTCUTS / / / / / / / / / / / / / /
       // globalShortcut.register('F5', () => {
       //   const isFocused = mainWindow.isFocused();
@@ -722,7 +723,7 @@ function handleBeforeQuit(event: Electron.Event) {
       }
       await closeDatabaseInstance();
 
-      logger.debug(`Quiting Nora`, { uptime: `${Math.floor(process.uptime())} seconds` });
+      logger.debug(`Quiting NoraX`, { uptime: `${Math.floor(process.uptime())} seconds` });
     } catch (error) {
       console.error(error);
       logger.error('Error occurred when quiting the app.', { error });
@@ -1195,7 +1196,7 @@ export async function toggleAutoLaunch(autoLaunchState: boolean) {
 
   app.setLoginItemSettings({
     openAtLogin: autoLaunchState,
-    name: 'Nora',
+    name: 'NoraX',
     args: openWindowAsHiddenOnSystemStart ? ['--hidden'] : []
   });
 

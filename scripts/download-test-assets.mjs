@@ -49,7 +49,7 @@ async function fileExists(filePath) {
 async function downloadFile(url, destPath) {
   const response = await fetch(url, {
     redirect: 'follow',
-    headers: { 'User-Agent': 'Nora-TestAssets/1.0' }
+    headers: { 'User-Agent': 'NoraX-TestAssets/1.0' }
   });
   if (!response.ok) {
     throw new Error(`Failed to download ${url}: HTTP ${response.status} ${response.statusText}`);

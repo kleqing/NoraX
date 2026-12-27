@@ -86,7 +86,7 @@ const AccountsSettings = () => {
 
         <li className="listenbrainz-integration mb-4">
           <div className="description">
-            {t('settingsPage.integrateListenBrainz', 'Integrate ListenBrainz with Nora')}
+            {t('settingsPage.integrateListenBrainz', 'Integrate ListenBrainz with NoraX')}
           </div>
           <div className="flex p-4 pb-0">
             <ListenBrainzLogo isConnected={isConnected} />

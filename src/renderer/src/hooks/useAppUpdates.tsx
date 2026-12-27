@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 
+import { appPreferences } from '../../../../package.json';
 import { dispatch, store } from '../store/store';
 
 /** Dependencies required by the useAppUpdates hook. */
@@ -34,6 +35,12 @@ export function useAppUpdates(dependencies: AppUpdatesDependencies) {
 
   const checkForAppUpdates = useCallback(
     async (isManual = false): Promise<AppUpdateStatus> => {
+      if (!appPreferences.autoUpdateEnabled) {
+        const disabledStatus: AppUpdateStatus = { state: 'UNKNOWN' };
+        updateAppUpdateInfo(disabledStatus);
+        return disabledStatus;
+      }
+
       if (!navigator.onLine) {
         const offlineStatus: AppUpdateStatus = { state: 'NO_NETWORK_CONNECTION' };
         updateAppUpdateInfo(offlineStatus);
@@ -68,6 +75,8 @@ export function useAppUpdates(dependencies: AppUpdatesDependencies) {
   }, [updateAppUpdateInfo]);
 
   useEffect(() => {
+    if (!appPreferences.autoUpdateEnabled) return undefined;
+
     if (!isOnline) {
       const currentState = store.state.appUpdatesState;
       if (currentState !== 'DOWNLOADING' && currentState !== 'DOWNLOADED') {

@@ -3,11 +3,11 @@ import { Client, type SetActivity } from '@xhayper/discord-rpc';
 
 import logger from '../logger';
 
-// Discord activity type 2 renders as "Listening to Nora".
+// Discord activity type 2 renders as "Listening to NoraX".
 const LISTENING_ACTIVITY_TYPE = 2;
 
 const defaultActivity: SetActivity = {
-  details: 'Nora',
+  details: 'NoraX',
   largeImageKey: 'nora_logo',
   smallImageKey: 'song_artwork',
   instance: true,
