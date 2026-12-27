@@ -145,13 +145,13 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
 
   // Fetch song path when using new route params
   useEffect(() => {
-    if (!routeParams?.songId) return;
+    if (!effectiveRouteParams?.songId) return;
 
     let isMounted = true;
     setFetchedSongPath('');
 
     window.api.audioLibraryControls
-      .getSongInfo([routeParams.songId])
+      .getSongInfo([effectiveRouteParams.songId])
       .then((songs) => {
         if (isMounted && songs && songs.length > 0) {
           setFetchedSongPath(songs[0].path);
@@ -163,7 +163,7 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
     return () => {
       isMounted = false;
     };
-  }, [routeParams?.songId]);
+  }, [effectiveRouteParams?.songId]);
 
   useEffect(() => {
     const manageMetadataUpdatesInSongsTagsEditingPage = (e: Event) => {
@@ -348,7 +348,7 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
             isKnownSource
           );
         }
-        throw new Error('Error ocurred when updating song ID3 tags.');
+        throw new Error('Error occurred when updating song ID3 tags.');
       })
       .then((res) => {
         setSongInfo(res);
@@ -471,7 +471,7 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
             <div className="inputs-container text-font-color-black dark:text-font-color-white grid grid-flow-row grid-cols-2 content-around gap-8">
               <SongNameInput songTitle={songInfo.title} updateSongInfo={updateSongInfo} />
               <SongYearInput songYear={songInfo.releasedYear} updateSongInfo={updateSongInfo} />
-              {/* ? SONG ARTSITS */}
+              {/* ? SONG ARTISTS */}
               <SongArtistsInput
                 artistResults={artistResults}
                 artistKeyword={artistKeyword}
@@ -479,7 +479,7 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
                 updateArtistKeyword={updateArtistKeyword}
                 updateSongInfo={updateSongInfo}
               />
-              {/* ? SONG ALBUM ARTSITS */}
+              {/* ? SONG ALBUM ARTISTS */}
               <SongAlbumArtistsInput
                 artistResults={albumArtistResults}
                 albumArtistKeyword={albumArtistKeyword}
