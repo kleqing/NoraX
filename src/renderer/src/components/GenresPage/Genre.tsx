@@ -1,4 +1,5 @@
 import { store } from '@renderer/store/store';
+import { getGenreCardColors } from '@renderer/utils/getGenreCardColors';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
@@ -52,15 +53,27 @@ const Genre = (props: GenreProp) => {
     [genreId, navigate]
   );
 
-  const backgroundColor = useMemo(() => {
-    const swatch = paletteData?.DarkVibrant;
-    if (swatch?.hsl) {
-      const { hsl } = swatch;
+  const { backgroundColor, textTone } = useMemo(
+    () => getGenreCardColors(paletteData),
+    [paletteData]
+  );
 
-      return `hsl(${hsl[0] * 360} ${hsl[1] * 100}% ${hsl[2] * 100}%)`;
-    }
-    return undefined;
-  }, [paletteData?.DarkVibrant]);
+  const titleToneClassName =
+    textTone === 'dark'
+      ? 'text-font-color-black! dark:text-font-color-black!'
+      : textTone === 'light'
+        ? 'text-font-color-white! dark:text-font-color-white!'
+        : 'text-font-color! dark:text-font-color!';
+  const countToneClassName =
+    textTone === 'dark'
+      ? 'text-font-color-black/75! dark:text-font-color-black/75!'
+      : textTone === 'light'
+        ? 'text-font-color-white/75! dark:text-font-color-white/75!'
+        : 'text-font-color/75! dark:text-font-color/75!';
+  const backgroundClassName =
+    textTone === 'theme'
+      ? 'bg-background-color-2/70 hover:bg-background-color-2! dark:bg-dark-background-color-2/70 dark:hover:bg-dark-background-color-2!'
+      : 'hover:brightness-110';
 
   const playGenreSongs = useCallback(
     (isShuffle = false) => {
@@ -297,7 +310,7 @@ const Genre = (props: GenreProp) => {
       to="/main-player/genres/$genreId"
       params={{ genreId: String(genreId) }}
       preload={isMultipleSelectionEnabled ? false : undefined}
-      className={`genre group bg-background-color-2/70 hover:bg-background-color-2! dark:bg-dark-background-color-2/70 dark:hover:bg-dark-background-color-2! text-background-color-2 dark:text-dark-background-color-2 relative mr-10 mb-6 flex h-36 w-72 cursor-pointer items-center gap-4 overflow-hidden rounded-2xl p-4 backdrop-blur-md transition-[border,border-color] ${className} ${
+      className={`genre group ${backgroundClassName} relative mr-10 mb-6 flex h-36 w-72 cursor-pointer items-center gap-4 overflow-hidden rounded-2xl p-4 backdrop-blur-md transition-[border,border-color,filter] ${className} ${
         isMultipleSelectionEnabled &&
         multipleSelectionsData.selectionType === 'genre' &&
         'border-4 border-transparent'
@@ -328,11 +341,11 @@ const Genre = (props: GenreProp) => {
       </div>
       <div className="genre-info-container w-3/5 grow-0">
         <Button
-          className="genre-title text-font-color-white dark:text-font-color-white m-0! block! w-full truncate rounded-none! border-0! bg-transparent p-0! text-left! text-2xl! outline-offset-1 hover:bg-transparent focus-visible:outline! dark:bg-transparent dark:hover:bg-transparent"
+          className={`genre-title ${titleToneClassName} m-0! block! w-full truncate rounded-none! border-0! bg-transparent p-0! text-left! text-2xl! outline-offset-1 hover:bg-transparent focus-visible:outline! dark:bg-transparent dark:hover:bg-transparent`}
           label={title}
           clickHandler={goToGenreInfoPage}
         />
-        <div className="genre-no-of-songs text-font-color-white/75 dark:text-font-color-white/75 text-sm">
+        <div className={`genre-no-of-songs ${countToneClassName} text-sm`}>
           {t(`common.songWithCount`, {
             count: songIds.length
           })}
