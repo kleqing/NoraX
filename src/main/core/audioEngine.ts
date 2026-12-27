@@ -269,27 +269,58 @@ async function normalizeCoverUrl(coverUrl?: string): Promise<string | undefined>
   }
 }
 
+let mediaMetadataGeneration = 0;
+
+/**
+ * Updates SMTC metadata/cover without blocking playback. The generation guard ensures an older slow
+ * cover conversion can never overwrite metadata for a newer track.
+ */
+async function applyMediaControlsMetadata(
+  metadata: JsMediaMetadata,
+  generation: number
+): Promise<void> {
+  try {
+    const eng = getAudioEngine();
+    if (typeof eng.engineUpdateMetadata !== 'function') return;
+
+    const coverUrl = metadata.coverUrl ? await normalizeCoverUrl(metadata.coverUrl) : undefined;
+    if (generation !== mediaMetadataGeneration) return;
+    eng.engineUpdateMetadata({
+      ...metadata,
+      coverUrl
+    });
+  } catch (err) {
+    logger.error('Failed to update media controls metadata', { error: String(err) });
+  }
+}
+
 export const audioEngine = {
   ping: (): string => {
     return getAudioEngine().ping();
   },
   load: async (filePath: string, options?: LoadOptions): Promise<AudioMetadata> => {
     const rawPath = removeDefaultAppProtocolFromFilePath(filePath);
-    const coverUrl = options?.metadata?.coverUrl
-      ? await normalizeCoverUrl(options.metadata.coverUrl)
-      : undefined;
+    const metadata = options?.metadata;
+    // Invalidate any pending SMTC metadata/cover update from a previous load immediately.
+    const generation = ++mediaMetadataGeneration;
     const normalizedOptions: LoadOptions | undefined = options
       ? {
           ...options,
-          metadata: options.metadata
+          metadata: metadata
             ? {
-                ...options.metadata,
-                coverUrl
+                ...metadata,
+                // Don't make playback wait for sharp cover normalization. The native load sets
+                // text metadata synchronously; cover is applied asynchronously below.
+                coverUrl: undefined
               }
             : undefined
         }
       : undefined;
-    return getAudioEngine().engineLoad(rawPath, normalizedOptions);
+    const meta = getAudioEngine().engineLoad(rawPath, normalizedOptions);
+    if (metadata?.coverUrl) {
+      void applyMediaControlsMetadata(metadata, generation);
+    }
+    return meta;
   },
   preload: (filePath: string, fallbackDuration?: number): void => {
     const rawPath = removeDefaultAppProtocolFromFilePath(filePath);
@@ -458,15 +489,11 @@ export const audioEngine = {
     }
   },
   updateMetadata: async (metadata: JsMediaMetadata): Promise<void> => {
+    const generation = ++mediaMetadataGeneration;
     try {
       const eng = getAudioEngine();
-      if (typeof eng.engineUpdateMetadata === 'function') {
-        const coverUrl = metadata.coverUrl ? await normalizeCoverUrl(metadata.coverUrl) : undefined;
-        eng.engineUpdateMetadata({
-          ...metadata,
-          coverUrl
-        });
-      }
+      if (typeof eng.engineUpdateMetadata !== 'function') return;
+      await applyMediaControlsMetadata(metadata, generation);
     } catch (err) {
       logger.error('Failed to update media controls metadata', { error: String(err) });
     }

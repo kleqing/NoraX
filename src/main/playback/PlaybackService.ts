@@ -51,8 +51,12 @@ export class PlaybackService {
   private currentSong: AudioPlayerData | null = null;
   private preloadedSong: AudioPlayerData | null = null;
   private currentLoadedSongId: number | null = null;
-  private currentLoadSequenceId = 0;
+  private loadGeneration = 0;
   private preloadSequenceId = 0;
+  private isLoadInProgress = false;
+  private suppressQueuePositionLoad = false;
+  private nativeOperationChain: Promise<void> = Promise.resolve();
+  private latestLoadPromise: Promise<AudioPlayerData | null> | null = null;
   private pendingAutoPlaySongIds: number[] = [];
   private pendingAutoPlaySeedSongId: number | null = null;
   private consecutiveLoadFailures = 0;
@@ -222,6 +226,10 @@ export class PlaybackService {
   private wireQueueListeners(): void {
     this.queue.on('positionChange', () => {
       this.saveQueueSnapshot();
+      if (this.suppressQueuePositionLoad) {
+        this.emitQueueChanged();
+        return;
+      }
       const songId = this.queue.currentSongId;
       const willAutoPlay = this.pendingAutoPlay;
       const shouldRecordHistory = this.pendingRecordHistory;
@@ -299,20 +307,55 @@ export class PlaybackService {
     }
     const idx = this.queue.songIds.indexOf(songId);
     if (idx !== -1 && idx !== this.queue.position) {
-      this.pendingAutoPlay = autoPlay;
-      this.queue.moveToPosition(idx);
-      if (this.currentSong) return this.currentSong;
+      // playSong owns the load for this selection; don't let the queue positionChange listener
+      // start a duplicate fire-and-forget load.
+      const previousSuppressState = this.suppressQueuePositionLoad;
+      this.suppressQueuePositionLoad = true;
+      try {
+        this.queue.moveToPosition(idx);
+      } finally {
+        this.suppressQueuePositionLoad = previousSuppressState;
+      }
     }
-    return this.loadSongById(songId, { autoPlay, chosenByUser });
+
+    const loadedSong = await this.loadSongById(songId, { autoPlay, chosenByUser });
+    if (loadedSong) return loadedSong;
+
+    // This request was superseded while loading; wait for the newer request so callers receive
+    // the resulting song rather than a stale one.
+    const latestSong = await this.latestLoadPromise;
+    if (latestSong) return latestSong;
+    if (this.currentSong) return this.currentSong;
+
+    throw new Error('Playback load was superseded before a song could be loaded.');
   }
 
   async playUnknownSource(filePath: string, autoPlay = true): Promise<AudioPlayerData> {
+    const generation = this.beginLoadRequest();
     const cleanPath = removeDefaultAppProtocolFromFilePath(filePath);
-    const songData = await sendAudioDataFromPath(cleanPath);
+    let songData: AudioPlayerData;
+    try {
+      songData = await sendAudioDataFromPath(cleanPath);
+    } catch (err) {
+      if (generation === this.loadGeneration) {
+        this.isLoadInProgress = false;
+        this.isTransitioningTracks = false;
+      }
+      throw err;
+    }
+
+    if (generation !== this.loadGeneration) {
+      return this.currentSong ?? songData;
+    }
+
     if (songData.isKnownSource) {
       return this.playSong(songData.songId, autoPlay, true);
     }
-    await this.loadSongData(songData, { autoPlay, chosenByUser: true });
+    await this.loadSongData(
+      songData,
+      { autoPlay, chosenByUser: true, recordHistory: false },
+      generation
+    );
     return songData;
   }
 
@@ -374,10 +417,20 @@ export class PlaybackService {
   }
 
   stop(): void {
+    const generation = this.invalidateLoadRequests();
     this.listening.stopCurrentSession(false).catch((err) => {
       logger.debug('Failed to stop listening session.', { error: err });
     });
-    audioEngine.stop();
+    void this.enqueueNativeOperation(() => {
+      audioEngine.stop();
+      if (generation === this.loadGeneration) {
+        this.isLoadInProgress = false;
+      }
+    }).catch((err) => {
+      logger.warn('Failed to stop native audio engine.', { error: String(err) });
+    });
+    this.preloadedSong = null;
+    this.isTransitioningTracks = false;
     this.isPlaying = false;
     this.position = 0;
     audioEngine.setPlaybackStatus('stopped', 0);
@@ -406,9 +459,11 @@ export class PlaybackService {
   }
 
   async skipForward(reason: SongSkipReason = 'USER_SKIP'): Promise<void> {
+    const generation = this.loadGeneration;
     if (this.repeatMode === 'repeat-1' && reason !== 'USER_SKIP' && this.currentSong) {
       this.seek(0);
       await this.play();
+      if (generation !== this.loadGeneration) return;
       this.listening.startSession(this.currentSong, {
         isPlaying: true,
         playbackRate: this.playbackRate
@@ -431,11 +486,13 @@ export class PlaybackService {
       this.currentSong?.songId &&
       (await this.commitPendingOrFetchAutoPlay(this.currentSong.songId))
     ) {
+      if (generation !== this.loadGeneration) return;
       this.pendingAutoPlay = true;
       this.queue.moveToNext();
       return;
     }
 
+    if (generation !== this.loadGeneration) return;
     await this.rewindQueueToStartPaused();
   }
 
@@ -564,24 +621,36 @@ export class PlaybackService {
     queueId?: string | number,
     startPlaying = false
   ): void {
-    this.queue.replaceQueue(songIds, 0, true, {
-      queueId: queueId === undefined ? undefined : String(queueId),
-      queueType
-    });
+    const previousSuppressState = this.suppressQueuePositionLoad;
+    // When startPlaying is true, the explicit load below is the single source of truth.
+    if (startPlaying) this.suppressQueuePositionLoad = true;
+    try {
+      this.queue.replaceQueue(songIds, 0, true, {
+        queueId: queueId === undefined ? undefined : String(queueId),
+        queueType
+      });
 
-    if (this.isShuffling !== isShuffle) {
-      this.isShuffling = isShuffle;
-      this.persistence.savePreferences({ isShuffling: isShuffle });
-    }
+      if (this.isShuffling !== isShuffle) {
+        this.isShuffling = isShuffle;
+        this.persistence.savePreferences({ isShuffling: isShuffle });
+      }
 
-    if (isShuffle && !this.queue.isEmpty) {
-      this.queue.shuffle();
+      if (isShuffle && !this.queue.isEmpty) {
+        this.queue.shuffle();
+      }
+    } finally {
+      this.suppressQueuePositionLoad = previousSuppressState;
     }
 
     this.emitStateChanged();
 
     if (startPlaying && this.queue.currentSongId !== null) {
-      void this.loadSongById(this.queue.currentSongId, { autoPlay: true, chosenByUser: true });
+      void this.loadSongById(this.queue.currentSongId, {
+        autoPlay: true,
+        chosenByUser: true
+      }).catch((err) => {
+        this.handleLoadFailure(this.queue.currentSongId ?? 0, err, true);
+      });
     }
   }
 
@@ -660,6 +729,40 @@ export class PlaybackService {
 
   // ========== INTERNAL ORCHESTRATION ==========
 
+  private invalidateLoadRequests(): number {
+    const generation = ++this.loadGeneration;
+    this.preloadSequenceId += 1;
+    if (this.activeFadeTimeout) {
+      clearTimeout(this.activeFadeTimeout);
+      this.activeFadeTimeout = null;
+    }
+    return generation;
+  }
+
+  /**
+   * Allocates a request token before any async work (including sendAudioData) starts. Only the
+   * request holding the latest generation may update playback state or preload state.
+   */
+  private beginLoadRequest(): number {
+    const generation = this.invalidateLoadRequests();
+    this.isLoadInProgress = true;
+    return generation;
+  }
+
+  /**
+   * Serializes native load/stop calls so an older native operation cannot overlap with or overwrite
+   * a newer one. The latest generation still decides whether the completed operation's result may
+   * be published to state/UI.
+   */
+  private enqueueNativeOperation<T>(operation: () => T | Promise<T>): Promise<T> {
+    const result = this.nativeOperationChain.then(operation, operation);
+    this.nativeOperationChain = result.then(
+      () => undefined,
+      () => undefined
+    );
+    return result;
+  }
+
   private async loadSongById(
     songId: number,
     options: {
@@ -668,73 +771,118 @@ export class PlaybackService {
       chosenByUser?: boolean;
       startPositionSecs?: number;
     } = {}
-  ): Promise<AudioPlayerData> {
-    const songData = await sendAudioData(songId, options.recordHistory ?? true);
-    await this.loadSongData(songData, options);
-    return songData;
+  ): Promise<AudioPlayerData | null> {
+    const generation = this.beginLoadRequest();
+    const loadPromise = this.performLoadSongById(generation, songId, options);
+    this.latestLoadPromise = loadPromise;
+    return loadPromise;
+  }
+
+  private async performLoadSongById(
+    generation: number,
+    songId: number,
+    options: {
+      autoPlay?: boolean;
+      recordHistory?: boolean;
+      chosenByUser?: boolean;
+      startPositionSecs?: number;
+    }
+  ): Promise<AudioPlayerData | null> {
+    try {
+      // History is recorded only after the request survives as the latest one, so stale requests
+      // cannot mutate playback history or state.
+      const songData = await sendAudioData(songId, false);
+      if (generation !== this.loadGeneration) return null;
+      return await this.loadSongData(songData, options, generation);
+    } catch (err) {
+      if (generation !== this.loadGeneration) return null;
+      this.isLoadInProgress = false;
+      this.isTransitioningTracks = false;
+      throw err;
+    }
   }
 
   private async loadSongData(
     songData: AudioPlayerData,
-    options: { autoPlay?: boolean; chosenByUser?: boolean; startPositionSecs?: number } = {}
-  ): Promise<void> {
-    const sequenceId = ++this.currentLoadSequenceId;
-    if (this.activeFadeTimeout) {
-      clearTimeout(this.activeFadeTimeout);
-      this.activeFadeTimeout = null;
-    }
+    options: {
+      autoPlay?: boolean;
+      chosenByUser?: boolean;
+      startPositionSecs?: number;
+      recordHistory?: boolean;
+    } = {},
+    generation = this.beginLoadRequest()
+  ): Promise<AudioPlayerData | null> {
+    try {
+      return await this.enqueueNativeOperation(async () => {
+        if (generation !== this.loadGeneration) return null;
 
-    const rawPath = removeDefaultAppProtocolFromFilePath(songData.path);
-    const effectiveVolume = this.isMuted ? 0 : this.volume / 100;
-    const autoPlay = options.autoPlay ?? true;
+        const rawPath = removeDefaultAppProtocolFromFilePath(songData.path);
+        const effectiveVolume = this.isMuted ? 0 : this.volume / 100;
+        const autoPlay = options.autoPlay ?? true;
 
-    const meta = await audioEngine.load(rawPath, {
-      autoPlay,
-      volume: effectiveVolume,
-      playbackRate: this.playbackRate,
-      fallbackDuration: songData.duration,
-      metadata: {
-        title: songData.title,
-        artist: songData.artists?.map((a) => a.name).join(', ') || 'Unknown Artist',
-        album: songData.album?.name || 'Unknown Album',
-        durationSecs: songData.duration,
-        coverUrl: songData.artworkPath
+        const meta = await audioEngine.load(rawPath, {
+          autoPlay,
+          volume: effectiveVolume,
+          playbackRate: this.playbackRate,
+          fallbackDuration: songData.duration,
+          metadata: {
+            title: songData.title,
+            artist: songData.artists?.map((a) => a.name).join(', ') || 'Unknown Artist',
+            album: songData.album?.name || 'Unknown Album',
+            durationSecs: songData.duration,
+            coverUrl: songData.artworkPath
+          }
+        });
+
+        // A newer request may have arrived while the native load was in flight. Never publish
+        // the stale request's state; the coordinator will run the newer request next.
+        if (generation !== this.loadGeneration) return null;
+
+        this.currentSong = songData;
+        this.currentLoadedSongId = songData.songId;
+        this.consecutiveLoadFailures = 0;
+        this.isTransitioningTracks = false;
+        this.isLoadInProgress = false;
+        this.duration = meta?.durationSecs > 0 ? meta.durationSecs : songData.duration;
+        this.position = options.startPositionSecs ?? 0;
+
+        if (options.startPositionSecs && options.startPositionSecs > 0) {
+          audioEngine.seek(options.startPositionSecs);
+        }
+
+        this.isPlaying = autoPlay;
+        audioEngine.setPlaybackStatus(autoPlay ? 'playing' : 'paused', this.position);
+        this.deps?.onPlaybackStateSideEffects?.(autoPlay);
+
+        if (songData.isKnownSource) {
+          this.persistence.saveSession(
+            { currentSongId: songData.songId, stoppedPosition: this.position },
+            0
+          );
+        }
+
+        if (options.recordHistory !== false) {
+          void recordSongPlayback(songData.songId, songData);
+        }
+
+        this.listening.startSession(songData, {
+          isPlaying: autoPlay,
+          playbackRate: this.playbackRate,
+          chosenByUser: options.chosenByUser ?? false
+        });
+
+        this.emitStateChanged();
+        this.emitQueueChanged();
+        void this.preloadNextTrack();
+        return songData;
+      });
+    } catch (err) {
+      if (generation === this.loadGeneration) {
+        this.isLoadInProgress = false;
+        this.isTransitioningTracks = false;
       }
-    });
-
-    if (sequenceId !== this.currentLoadSequenceId) return;
-
-    this.currentSong = songData;
-    this.currentLoadedSongId = songData.songId;
-    this.consecutiveLoadFailures = 0;
-    this.isTransitioningTracks = false;
-    this.duration = meta?.durationSecs > 0 ? meta.durationSecs : songData.duration;
-    this.position = options.startPositionSecs ?? 0;
-
-    if (options.startPositionSecs && options.startPositionSecs > 0) {
-      audioEngine.seek(options.startPositionSecs);
+      throw err;
     }
-
-    this.isPlaying = autoPlay;
-    audioEngine.setPlaybackStatus(autoPlay ? 'playing' : 'paused', this.position);
-    this.deps?.onPlaybackStateSideEffects?.(autoPlay);
-
-    if (songData.isKnownSource) {
-      this.persistence.saveSession(
-        { currentSongId: songData.songId, stoppedPosition: this.position },
-        0
-      );
-    }
-
-    this.listening.startSession(songData, {
-      isPlaying: autoPlay,
-      playbackRate: this.playbackRate,
-      chosenByUser: options.chosenByUser ?? false
-    });
-
-    this.emitStateChanged();
-    this.emitQueueChanged();
-    void this.preloadNextTrack();
   }
 
   async refreshNextTrackPreload(): Promise<void> {
@@ -744,7 +892,15 @@ export class PlaybackService {
   }
 
   private async preloadNextTrack(): Promise<void> {
+    if (this.isLoadInProgress) return;
+
     const sequenceId = ++this.preloadSequenceId;
+    const loadGeneration = this.loadGeneration;
+    const isStale = () =>
+      sequenceId !== this.preloadSequenceId ||
+      loadGeneration !== this.loadGeneration ||
+      this.isLoadInProgress;
+
     const prevPreloadedId = this.preloadedSong?.songId ?? null;
     try {
       if (this.repeatMode === 'repeat-1' && this.currentSong) {
@@ -765,7 +921,7 @@ export class PlaybackService {
           nextId = this.queue.songIds[0];
         } else if (this.currentSong?.songId) {
           const settings = await getUserSettings();
-          if (sequenceId !== this.preloadSequenceId) return;
+          if (isStale()) return;
 
           if (settings.enableSmartAutoPlay) {
             let radioIds =
@@ -774,7 +930,7 @@ export class PlaybackService {
                 : [];
             if (radioIds.length === 0) {
               radioIds = await getSongRadioQueue(this.currentSong.songId, 10);
-              if (sequenceId !== this.preloadSequenceId) return;
+              if (isStale()) return;
             }
             this.pendingAutoPlaySongIds = radioIds;
             this.pendingAutoPlaySeedSongId = this.currentSong.songId;
@@ -790,15 +946,16 @@ export class PlaybackService {
 
         if (nextId !== null) {
           const nextSong = await sendAudioData(nextId, false);
-          if (sequenceId !== this.preloadSequenceId) return;
+          if (isStale()) return;
           this.preloadedSong = nextSong;
           const rawPath = removeDefaultAppProtocolFromFilePath(nextSong.path);
           audioEngine.preload(rawPath, nextSong.duration);
-        } else {
+        } else if (!isStale()) {
           this.preloadedSong = null;
         }
       }
 
+      if (isStale()) return;
       if ((this.preloadedSong?.songId ?? null) !== prevPreloadedId) {
         this.emitStateChanged();
       }
@@ -808,8 +965,15 @@ export class PlaybackService {
   }
 
   private async handleTrackTransitioned(newPath: string): Promise<void> {
+    // A user/guard load request is the latest request; don't let a natural gapless event
+    // override the selected song while that load is still in flight.
+    if (this.isLoadInProgress) return;
+
+    const generation = this.loadGeneration;
+
     if (this.repeatMode === 'repeat-1' && this.currentSong) {
       await this.listening.stopCurrentSession(true);
+      if (generation !== this.loadGeneration) return;
       this.position = 0;
       this.listening.startSession(this.currentSong, {
         isPlaying: true,
@@ -823,6 +987,7 @@ export class PlaybackService {
     const isUsingPendingAutoPlay = !this.queue.hasNext && this.repeatMode !== 'repeat';
     if (isUsingPendingAutoPlay) {
       const settings = await getUserSettings().catch(() => null);
+      if (generation !== this.loadGeneration) return;
       if (
         !settings?.enableSmartAutoPlay ||
         this.pendingAutoPlaySongIds.length === 0 ||
@@ -848,9 +1013,10 @@ export class PlaybackService {
       }
     }
 
-    if (!nextSong) return;
+    if (!nextSong || generation !== this.loadGeneration) return;
 
     await this.listening.stopCurrentSession(true);
+    if (generation !== this.loadGeneration) return;
     void recordSongPlayback(nextSong.songId, nextSong);
 
     this.preloadedSong = null;
@@ -891,9 +1057,11 @@ export class PlaybackService {
   }
 
   private async handleSongEnd(): Promise<void> {
-    if (this.isTransitioningTracks) return;
+    if (this.isTransitioningTracks || this.isLoadInProgress) return;
+    const generation = this.loadGeneration;
     this.isTransitioningTracks = true;
     await this.listening.stopCurrentSession(true);
+    if (generation !== this.loadGeneration) return;
 
     this.isPlaying = false;
     this.position = 0;
@@ -902,6 +1070,7 @@ export class PlaybackService {
       this.isTransitioningTracks = false;
       this.seek(0);
       await this.play();
+      if (generation !== this.loadGeneration) return;
       this.listening.startSession(this.currentSong, {
         isPlaying: true,
         playbackRate: this.playbackRate
@@ -917,6 +1086,7 @@ export class PlaybackService {
 
     if (this.repeatMode === 'repeat' && this.queue.length > 0) {
       await this.restartFromQueueStartAndPlay();
+      if (generation !== this.loadGeneration) return;
       return;
     }
 
@@ -924,11 +1094,13 @@ export class PlaybackService {
       this.currentSong?.songId &&
       (await this.commitPendingOrFetchAutoPlay(this.currentSong.songId))
     ) {
+      if (generation !== this.loadGeneration) return;
       this.pendingAutoPlay = true;
       this.queue.moveToNext();
       return;
     }
 
+    if (generation !== this.loadGeneration) return;
     await this.rewindQueueToStartPaused();
   }
 
@@ -992,7 +1164,9 @@ export class PlaybackService {
   }
 
   private async rewindQueueToStartPaused(): Promise<void> {
+    const generation = this.loadGeneration;
     await this.listening.stopCurrentSession(true);
+    if (generation !== this.loadGeneration) return;
     this.pendingAutoPlaySongIds = [];
     this.pendingAutoPlaySeedSongId = null;
     this.isTransitioningTracks = false;

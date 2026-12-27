@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const engineCallbacks: Record<string, ((...args: unknown[]) => void) | undefined> = {};
 
@@ -139,12 +139,38 @@ vi.mock('../../../../src/main/logger', () => ({
 }));
 
 import audioEngine from '../../../../src/main/core/audioEngine';
-import sendAudioData from '../../../../src/main/core/sendAudioData';
+import sendAudioData, { recordSongPlayback } from '../../../../src/main/core/sendAudioData';
 import { getUserSettings } from '../../../../src/main/db/queries/settings';
 import { PlaybackService } from '../../../../src/main/playback/PlaybackService';
 import { getSongRadioQueue } from '../../../../src/main/recommendations/recommendationEngine';
 
 const flushMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 15));
+
+type SongData = Awaited<ReturnType<typeof sendAudioData>>;
+type AudioMeta = Awaited<ReturnType<typeof audioEngine.load>>;
+
+const makeSongData = (songId: number): SongData => ({
+  songId,
+  title: `Song ${songId}`,
+  artists: [{ artistId: 1, name: 'Artist' }],
+  duration: 180,
+  path: `nora://localfiles/C:/music/${songId}.mp3`,
+  reaction: 'neutral',
+  isKnownSource: true,
+  isBlacklisted: false
+});
+
+const createDeferred = <T>() => {
+  let resolvePromise!: (value: T) => void;
+  let rejectPromise!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolve, reject) => {
+    resolvePromise = resolve;
+    rejectPromise = reject;
+  });
+  return { promise, resolve: resolvePromise, reject: rejectPromise };
+};
+
+const defaultAudioMeta: AudioMeta = { durationSecs: 180, sampleRate: 44100, channels: 2 };
 
 describe('PlaybackService', () => {
   let service: PlaybackService;
@@ -167,6 +193,13 @@ describe('PlaybackService', () => {
       }
     });
     await service.initialize();
+  });
+
+  afterEach(() => {
+    vi.mocked(audioEngine.load).mockReset().mockResolvedValue(defaultAudioMeta);
+    vi.mocked(sendAudioData)
+      .mockReset()
+      .mockImplementation(async (songId: number) => makeSongData(songId));
   });
 
   it('hydrates preferences, queue, and restores paused session song at stoppedPosition', () => {
@@ -411,5 +444,195 @@ describe('PlaybackService', () => {
     expect(skippedAtEnd).toBe(false);
     expect(service.getStateSnapshot().currentSong?.songId).toBe(30);
     expect(service.getStateSnapshot().isPlaying).toBe(true);
+  });
+
+  it('keeps the latest playSong request when sendAudioData resolves out of order', async () => {
+    await flushMicrotasks();
+    vi.clearAllMocks();
+    const pendingSends = new Map<number, ReturnType<typeof createDeferred<SongData>>>();
+    for (const songId of [101, 102, 103]) {
+      pendingSends.set(songId, createDeferred<SongData>());
+    }
+    vi.mocked(sendAudioData).mockImplementation(
+      (songId) => pendingSends.get(songId)?.promise ?? Promise.resolve(makeSongData(songId))
+    );
+
+    const requestA = service.playSong(101, true);
+    const requestB = service.playSong(102, true);
+    const requestC = service.playSong(103, true);
+
+    // Resolve the latest request first, then let the two stale requests finish out of order.
+    pendingSends.get(103)!.resolve(makeSongData(103));
+    await flushMicrotasks();
+    expect(service.getStateSnapshot().currentSong?.songId).toBe(103);
+
+    pendingSends.get(102)!.resolve(makeSongData(102));
+    pendingSends.get(101)!.resolve(makeSongData(101));
+
+    const [resultA, resultB, resultC] = await Promise.all([requestA, requestB, requestC]);
+    expect(resultC.songId).toBe(103);
+    expect(resultB.songId).toBe(103);
+    expect(resultA.songId).toBe(103);
+
+    expect(vi.mocked(audioEngine.load)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(audioEngine.load).mock.calls[0][0]).toContain('103.mp3');
+    expect(service.getStateSnapshot().currentSong?.songId).toBe(103);
+    expect(service.getStateSnapshot().isPlaying).toBe(true);
+    expect(recordSongPlayback).toHaveBeenCalledTimes(1);
+    expect(recordSongPlayback).toHaveBeenCalledWith(103, expect.objectContaining({ songId: 103 }));
+  });
+
+  it('serializes native loads and never publishes a stale in-flight load result', async () => {
+    await flushMicrotasks();
+    vi.clearAllMocks();
+    const pendingSendA = createDeferred<SongData>();
+    vi.mocked(sendAudioData).mockImplementation((songId) => {
+      if (songId === 101) return pendingSendA.promise;
+      return Promise.resolve(makeSongData(songId));
+    });
+
+    const pendingLoadA = createDeferred<AudioMeta>();
+    const pendingLoadB = createDeferred<AudioMeta>();
+    let activeNativeLoads = 0;
+    let maxActiveNativeLoads = 0;
+    vi.mocked(audioEngine.load).mockImplementation(async (filePath) => {
+      activeNativeLoads += 1;
+      maxActiveNativeLoads = Math.max(maxActiveNativeLoads, activeNativeLoads);
+      try {
+        return await (filePath.includes('101.mp3') ? pendingLoadA.promise : pendingLoadB.promise);
+      } finally {
+        activeNativeLoads -= 1;
+      }
+    });
+
+    const requestA = service.playSong(101, true);
+    pendingSendA.resolve(makeSongData(101));
+    await flushMicrotasks();
+    expect(vi.mocked(audioEngine.load)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(audioEngine.load).mock.calls[0][0]).toContain('101.mp3');
+
+    const requestB = service.playSong(102, true);
+    await flushMicrotasks();
+    // B's native load is queued behind A instead of running concurrently.
+    expect(vi.mocked(audioEngine.load)).toHaveBeenCalledTimes(1);
+    expect(maxActiveNativeLoads).toBe(1);
+
+    pendingLoadA.resolve({ durationSecs: 111, sampleRate: 44100, channels: 2 });
+    await flushMicrotasks();
+    // A is stale: it must not publish state or history, and B now starts loading.
+    expect(service.getStateSnapshot().currentSong?.songId).toBe(10);
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+    expect(vi.mocked(audioEngine.load)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(audioEngine.load).mock.calls[1][0]).toContain('102.mp3');
+    expect(recordSongPlayback).not.toHaveBeenCalledWith(101, expect.anything());
+
+    pendingLoadB.resolve({ durationSecs: 222, sampleRate: 44100, channels: 2 });
+    const [resultA, resultB] = await Promise.all([requestA, requestB]);
+    expect(resultA.songId).toBe(102);
+    expect(resultB.songId).toBe(102);
+    expect(maxActiveNativeLoads).toBe(1);
+
+    const state = service.getStateSnapshot();
+    expect(state.currentSong?.songId).toBe(102);
+    expect(state.isPlaying).toBe(true);
+    expect(state.duration).toBe(222);
+    expect(recordSongPlayback).toHaveBeenCalledWith(102, expect.objectContaining({ songId: 102 }));
+  });
+
+  it('does not let a stale native load rejection break the newer queued load', async () => {
+    await flushMicrotasks();
+    vi.clearAllMocks();
+    const pendingSendA = createDeferred<SongData>();
+    vi.mocked(sendAudioData).mockImplementation((songId) => {
+      if (songId === 101) return pendingSendA.promise;
+      return Promise.resolve(makeSongData(songId));
+    });
+
+    const pendingLoadA = createDeferred<AudioMeta>();
+    let loadCallCount = 0;
+    vi.mocked(audioEngine.load).mockImplementation(async () => {
+      loadCallCount += 1;
+      if (loadCallCount === 1) return pendingLoadA.promise;
+      return defaultAudioMeta;
+    });
+
+    const requestA = service.playSong(101, true);
+    pendingSendA.resolve(makeSongData(101));
+    await flushMicrotasks();
+    const requestB = service.playSong(102, true);
+    await flushMicrotasks();
+
+    pendingLoadA.reject(new Error('stale decode failure'));
+    const [resultA, resultB] = await Promise.all([requestA, requestB]);
+
+    expect(resultA.songId).toBe(102);
+    expect(resultB.songId).toBe(102);
+    expect(vi.mocked(audioEngine.load)).toHaveBeenCalledTimes(2);
+    expect(service.getStateSnapshot().currentSong?.songId).toBe(102);
+    expect(service.getStateSnapshot().isPlaying).toBe(true);
+  });
+
+  it('ignores a stale sendAudioData rejection when a newer playSong request is active', async () => {
+    await flushMicrotasks();
+    vi.clearAllMocks();
+    const pendingSendA = createDeferred<SongData>();
+    vi.mocked(sendAudioData).mockImplementation((songId) => {
+      if (songId === 101) return pendingSendA.promise;
+      return Promise.resolve(makeSongData(songId));
+    });
+
+    const requestA = service.playSong(101, true);
+    const requestB = service.playSong(102, true);
+    pendingSendA.reject(new Error('stale metadata failure'));
+
+    const [resultA, resultB] = await Promise.all([requestA, requestB]);
+    expect(resultA.songId).toBe(102);
+    expect(resultB.songId).toBe(102);
+    expect(service.getStateSnapshot().currentSong?.songId).toBe(102);
+    expect(service.getStateSnapshot().isPlaying).toBe(true);
+  });
+
+  it('playSong moves the queue position without duplicate loading and awaits the selected song', async () => {
+    await flushMicrotasks();
+    vi.clearAllMocks();
+
+    const result = await service.playSong(20, true);
+    await flushMicrotasks();
+
+    expect(result.songId).toBe(20);
+    expect(service.queue.currentSongId).toBe(20);
+    expect(service.getStateSnapshot().currentSong?.songId).toBe(20);
+    expect(vi.mocked(audioEngine.load)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(audioEngine.load).mock.calls[0][0]).toContain('20.mp3');
+    expect(recordSongPlayback).toHaveBeenCalledWith(20, expect.objectContaining({ songId: 20 }));
+  });
+
+  it('discards stale preload results after playback moves to another track', async () => {
+    await flushMicrotasks();
+    vi.clearAllMocks();
+
+    const stalePreload = createDeferred<SongData>();
+    let useStalePreload = true;
+    vi.mocked(sendAudioData).mockImplementation((songId) => {
+      if (songId === 30 && useStalePreload) {
+        useStalePreload = false;
+        return stalePreload.promise;
+      }
+      return Promise.resolve(makeSongData(songId));
+    });
+
+    await service.playSong(20, true);
+    await flushMicrotasks();
+    expect(vi.mocked(sendAudioData)).toHaveBeenCalledWith(30, false);
+
+    await service.playSong(30, true);
+    await flushMicrotasks();
+    expect(service.getStateSnapshot().upNextSong).toBeNull();
+
+    stalePreload.resolve(makeSongData(30));
+    await flushMicrotasks();
+
+    expect(service.getStateSnapshot().upNextSong).toBeNull();
+    expect(vi.mocked(audioEngine.preload)).not.toHaveBeenCalledWith('C:/music/30.mp3', 180);
   });
 });
