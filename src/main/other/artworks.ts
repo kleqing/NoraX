@@ -13,10 +13,27 @@ import playlistCoverImage from '../../renderer/src/assets/images/webp/playlist_c
 // import { timeEnd, timeStart } from '../utils/measureTimeUsage';
 import songCoverImage from '../../renderer/src/assets/images/webp/song_cover_default.webp?asset';
 import { DEFAULT_ARTWORK_SAVE_LOCATION, DEFAULT_FILE_URL } from '../filesystem';
-import { removeDefaultAppProtocolFromFilePath } from '../fs/resolveFilePaths';
+import { removeDefaultAppProtocolFromFilePath, resetArtworkCache } from '../fs/resolveFilePaths';
 import logger from '../logger';
 import { isAnErrorWithCode } from '../utils/isAnErrorWithCode';
 import { generateRandomId } from '../utils/randomId';
+
+const getArtworkCacheKey = (
+  artworkType: QueueTypes
+): 'songArtworks' | 'albumArtworks' | 'artistArtworks' | 'playlistArtworks' | 'genreArtworks' => {
+  switch (artworkType) {
+    case 'album':
+      return 'albumArtworks';
+    case 'artist':
+      return 'artistArtworks';
+    case 'playlist':
+      return 'playlistArtworks';
+    case 'genre':
+      return 'genreArtworks';
+    default:
+      return 'songArtworks';
+  }
+};
 
 const createArtworks = async (
   id: string,
@@ -116,6 +133,7 @@ export const storeArtworks = async (
       ],
       trx
     );
+    resetArtworkCache(getArtworkCacheKey(artworkType));
 
     // timeEnd(start, 'Time to create artwork');
     // timeEnd(start1, 'Total time to finish artwork storing process');
@@ -147,6 +165,7 @@ export const updateArtworkData = async (
       ],
       trx
     );
+    resetArtworkCache(getArtworkCacheKey(artworkType));
 
     // timeEnd(start, 'Time to create artwork');
     // timeEnd(start1, 'Total time to finish artwork storing process');
@@ -196,6 +215,7 @@ export const removeArtwork = async (artworkPaths: ArtworkPaths, type: QueueTypes
     await removeFileWithRetry(
       removeDefaultAppProtocolFromFilePath(artworkPaths.optimizedArtworkPath)
     ).catch(manageArtworkRemovalErrors);
+    resetArtworkCache(getArtworkCacheKey(type));
   } catch (error) {
     logger.error(`Failed to remove a ${type} artwork.`, { error, artworkPaths });
     throw new Error(`Error occurred when removing a ${type} artwork.`);
@@ -224,6 +244,7 @@ export const removeArtworks = async (artworkIds: number[], trx: DB | DBTransacti
         )
       )
     );
+    resetArtworkCache('all');
   } catch (error) {
     logger.error('Failed to remove artwork.', { error });
     throw new Error('Error occurred when removing artwork.');

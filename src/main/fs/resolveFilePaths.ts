@@ -24,16 +24,19 @@ let timestamps = {
 export const resetArtworkCache = (type: keyof typeof timestamps | 'all') => {
   const now = Date.now();
   if (type === 'all') {
+    const next = Math.max(now, ...Object.values(timestamps).map((value) => value + 1));
     timestamps = {
-      songs: now,
-      songArtworks: now,
-      artistArtworks: now,
-      albumArtworks: now,
-      playlistArtworks: now,
-      genreArtworks: now
+      songs: next,
+      songArtworks: next,
+      artistArtworks: next,
+      albumArtworks: next,
+      playlistArtworks: next,
+      genreArtworks: next
     };
-  } else timestamps[type] = now;
-  return now;
+    return next;
+  }
+  timestamps[type] = Math.max(now, timestamps[type] + 1);
+  return timestamps[type];
 };
 
 export const resolveSongFilePath = (songPath: string, resetCache = true, sendRealPath = false) => {

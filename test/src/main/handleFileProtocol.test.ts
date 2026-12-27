@@ -26,11 +26,14 @@ const toNoraUrl = (filePath: string) => {
 describe('handleFileProtocol', () => {
   let tempDir: string;
   let sampleFile: string;
+  let imageFile: string;
 
   beforeAll(() => {
     tempDir = mkdtempSync(path.join(os.tmpdir(), 'nora-protocol-test-'));
     sampleFile = path.join(tempDir, 'sample.mp3');
     writeFileSync(sampleFile, '0123456789abcdef');
+    imageFile = path.join(tempDir, 'cover.webp');
+    writeFileSync(imageFile, Buffer.from('RIFF-webp-test-bytes'));
   });
 
   afterAll(() => {
@@ -86,5 +89,37 @@ describe('handleFileProtocol', () => {
 
     expect(res.status).toBe(206);
     await expect(res.body?.cancel()).resolves.toBeUndefined();
+  });
+
+  it('returns immutable cache headers and a buffered body for image requests', async () => {
+    const req = new Request(`${toNoraUrl(imageFile)}?ts=1234`);
+    const res = await handleFileProtocol(req);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('image/webp');
+    expect(res.headers.get('Content-Length')).toBe('20');
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+    expect(Buffer.from(await res.arrayBuffer()).toString()).toBe('RIFF-webp-test-bytes');
+  });
+
+  it('does not cache non-image responses and still serves them without a Range header', async () => {
+    const req = new Request(toNoraUrl(sampleFile));
+    const res = await handleFileProtocol(req);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('audio/mpeg');
+    expect(res.headers.get('Content-Length')).toBe('16');
+    expect(res.headers.get('Cache-Control')).toBe('no-cache');
+    expect(await res.text()).toBe('0123456789abcdef');
+  });
+
+  it('keeps range responses uncached for audio files', async () => {
+    const req = new Request(toNoraUrl(sampleFile), {
+      headers: { range: 'bytes=0-4' }
+    });
+    const res = await handleFileProtocol(req);
+
+    expect(res.status).toBe(206);
+    expect(res.headers.get('Cache-Control')).toBe('no-cache');
   });
 });
