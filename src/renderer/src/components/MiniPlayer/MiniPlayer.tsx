@@ -1,3 +1,4 @@
+import { ScrollingText } from '@renderer/components/ScrollingText';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { useSongReactionButton } from '@renderer/hooks/useSongReactionButton';
 import { store } from '@renderer/store/store';
@@ -196,7 +197,7 @@ export default function MiniPlayer(props: MiniPlayerProps) {
               className="song-title max-w-full overflow-hidden text-xl font-medium text-ellipsis whitespace-nowrap"
               title={currentSongData.title}
             >
-              {currentSongData.title}
+              <ScrollingText>{currentSongData.title}</ScrollingText>
             </div>
             <div className="relative mt-0.5 grid h-6 w-full grid-cols-1 items-center justify-items-center">
               <div

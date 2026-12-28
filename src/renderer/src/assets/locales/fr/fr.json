@@ -375,6 +375,8 @@
     "darkTheme": "Thème sombre",
     "systemTheme": "Thème système",
 
+    "enableScrollingLabels": "Titres défilants",
+    "enableScrollingLabelsDescription": "Fait défiler les titres longs dans le lecteur.",
     "hideScrollbars": "Masquer les barres de défilement",
     "hideScrollbarsDescription": "Masque les barres de défilement dans toute l'application tout en permettant de faire défiler à la molette, au clavier et au tactile.",
 

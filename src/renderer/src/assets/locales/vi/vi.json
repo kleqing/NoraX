@@ -364,6 +364,8 @@
     "darkTheme": "Giao diện tối",
     "systemTheme": "Theo cài đặt hệ thống",
 
+    "enableScrollingLabels": "Tiêu đề chạy chữ",
+    "enableScrollingLabelsDescription": "Cho tiêu đề bài hát dài chạy chữ trong trình phát và trang thông tin bài hát.",
     "hideScrollbars": "Ẩn thanh cuộn",
     "hideScrollbarsDescription": "Ẩn thanh cuộn trong toàn bộ ứng dụng nhưng vẫn cuộn được bằng con lăn chuột, bàn phím và cảm ứng.",
 

@@ -28,6 +28,7 @@ const RecentlyAddedSongs = forwardRef((props: Props, ref: ForwardedRef<HTMLDivEl
               const songData = song as AudioInfo;
               return (
                 <SongCard
+                  scrollingTitle
                   index={index}
                   key={songData.songId}
                   title={songData.title}

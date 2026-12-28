@@ -18,6 +18,17 @@ const PreferencesSettings = () => {
       </div>
       <ul className="marker:bg-background-color-3 dark:marker:bg-background-color-3 list-disc pl-6">
         <li className="checkbox-container">
+          <div className="secondary-container mb-4">
+            <div className="description">{t('settingsPage.enableScrollingLabelsDescription')}</div>
+            <Checkbox
+              id="enableScrollingLabels"
+              isChecked={preferences?.enableScrollingLabels}
+              checkedStateUpdateFunction={(state) => setPreference('enableScrollingLabels', state)}
+              labelContent={t('settingsPage.enableScrollingLabels')}
+            />
+          </div>
+        </li>
+        <li className="checkbox-container">
           <div className="secondary-container toggle-song-indexing mb-4">
             <div className="description">{t('settingsPage.songIndexingDescription')}</div>
             <Checkbox

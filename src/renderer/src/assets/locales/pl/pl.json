@@ -370,6 +370,8 @@
     "darkTheme": "Ciemny motyw",
     "systemTheme": "Motyw systemowy",
 
+    "enableScrollingLabels": "Przewijane tytuły",
+    "enableScrollingLabelsDescription": "Przewija długie tytuły w odtwarzaczu.",
     "hideScrollbars": "Ukryj paski przewijania",
     "hideScrollbarsDescription": "Ukryj paski przewijania w całej aplikacji, pozostawiając przewijanie kółkiem myszy, klawiaturą i dotykiem.",
 

@@ -646,6 +646,7 @@ declare global {
     autoTranslateLyrics: boolean;
     autoConvertLyrics: boolean;
     hideScrollbars: boolean;
+    enableScrollingLabels: boolean;
   }
 
   interface CurrentSong {

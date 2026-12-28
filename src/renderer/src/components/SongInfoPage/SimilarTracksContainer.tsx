@@ -1,15 +1,18 @@
 import { useQueueOperations } from '@renderer/hooks/useQueueOperations';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
+import { listenQuery } from '@renderer/queries/listens';
 import { recommendationQuery } from '@renderer/queries/recommendations';
 import { songQuery } from '@renderer/queries/songs';
 import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useCallback, useContext, useMemo } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
+import { SongUnplayableErrorPrompt } from '../LazyPrompts';
 import OnlineTagsAndStats from '../ListenBrainz/OnlineTagsAndStats';
 import Song from '../SongsPage/Song';
 import TitleContainer from '../TitleContainer';
@@ -22,10 +25,19 @@ const SimilarTracksContainer = (props: Props) => {
   const { preferences } = useUiPreferences();
 
   const { addToNext } = useQueueOperations();
-  const { createQueue, playSong, addNewNotifications } = useContext(AppUpdateContext);
+  const { changePromptMenuData, addNewNotifications } = useContext(AppUpdateContext);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const playRequest = useRef(0);
   const { t } = useTranslation();
 
   const { songId } = props;
+  useEffect(
+    () => () => {
+      playRequest.current += 1;
+    },
+    [songId]
+  );
 
   const { data: localSimilarSongs = [] } = useQuery(
     recommendationQuery.similarSongs({ songId, limit: 10 })
@@ -49,16 +61,32 @@ const SimilarTracksContainer = (props: Props) => {
   }, [localSimilarSongs, onlineSimilarTracks?.availableTracks]);
 
   const handleSongPlayBtnClick = useCallback(
-    (startSongId?: number) => {
+    async (startSongId?: number) => {
       const queueSongIds = similarSongs
         .map((item) => item.song)
-        .filter(isSongPlayableInQueue)
+        .filter(
+          (song) =>
+            isSongPlayableInQueue(song) || (song.songId === startSongId && !song.isBlacklisted)
+        )
         .map((song) => song.songId);
-
-      createQueue(queueSongIds, 'songs', false, undefined, !startSongId);
-      if (startSongId) playSong(startSongId, true);
+      const target = startSongId ?? queueSongIds[0];
+      if (target === undefined || !queueSongIds.includes(target)) return;
+      const request = ++playRequest.current;
+      void queryClient.prefetchQuery(songQuery.singleSongInfo({ songId: target }));
+      void queryClient.prefetchQuery(listenQuery.single({ songId: target }));
+      try {
+        await window.api.playback.createQueue(queueSongIds, 'songs', false);
+        if (request !== playRequest.current) return;
+        const loaded = await window.api.playback.playSong(target, true, true);
+        if (request !== playRequest.current || loaded.songId !== target || target === songId)
+          return;
+        await navigate({ to: '/main-player/songs/$songId', params: { songId: String(target) } });
+      } catch (err) {
+        if (request === playRequest.current)
+          changePromptMenuData(true, <SongUnplayableErrorPrompt err={err as Error} />);
+      }
     },
-    [similarSongs, createQueue, playSong]
+    [similarSongs, songId, navigate, queryClient, changePromptMenuData]
   );
 
   const addSongsToPlayNext = useCallback(() => {

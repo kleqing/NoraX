@@ -1,3 +1,4 @@
+import { ScrollingText } from '@renderer/components/ScrollingText';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
 import { useNavigate } from '@tanstack/react-router';
@@ -338,7 +339,7 @@ const CurrentlyPlayingSongInfoContainer = () => {
               }}
               tabIndex={0}
             >
-              {currentSongData.title}
+              <ScrollingText>{currentSongData.title}</ScrollingText>
             </NavLink>
             {!currentSongData.isKnownSource && (
               <span
