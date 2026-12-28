@@ -10,6 +10,7 @@ import { userPreferencesQuery } from './queries/userPreferences';
 import { routeTree } from './routeTree.gen';
 import { applyAppThemeToDocument, warmUpThemeTransition } from './utils/appTheme';
 import { applyHideScrollbarsToDocument } from './utils/hideScrollbars';
+import { trackScrollNavigation } from './utils/scrollNavigation';
 
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
@@ -31,6 +32,7 @@ export const queryClient = new QueryClient({
 });
 
 const history = createHashHistory();
+trackScrollNavigation(history);
 // Create a new router instance
 export const router = createRouter({
   routeTree,

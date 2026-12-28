@@ -14,7 +14,6 @@ import { songQuery } from '@renderer/queries/songs';
 import { store } from '@renderer/store/store';
 import calculateTimeFromSeconds from '@renderer/utils/calculateTimeFromSeconds';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 import {
   useCallback,
@@ -27,8 +26,6 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type VirtuosoHandle } from 'react-virtuoso';
-
-const routeApi = getRouteApi('/main-player/queue/');
 
 /**
  * Render the main-player queue page, including header controls, queue metadata, and a virtualized,
@@ -54,7 +51,6 @@ export default function QueuePage() {
   const { updateQueueData, addNewNotifications, updateContextMenuData, toggleMultipleSelections } =
     useContext(AppUpdateContext);
   const { t } = useTranslation();
-  const { scrollTopOffset } = routeApi.useSearch();
 
   const { data: queuedSongs } = useQuery({
     ...songQuery.queue(currentQueue),
@@ -308,11 +304,11 @@ export default function QueuePage() {
                 >
                   {(droppableProvided) => (
                     <VirtualizedList
+                      restoreScroll
                       data={queuedSongs}
                       fixedItemHeight={60}
                       ref={ListRef}
                       scrollerRef={droppableProvided.innerRef}
-                      scrollTopOffset={scrollTopOffset}
                       components={{
                         Item: ({ children, ...props }: { children?: ReactNode }) => (
                           <div {...props} className="height-preserving-container">

@@ -38,7 +38,6 @@ export default function PlaylistInfoPage() {
   const { playlistId } = routeApi.useParams({
     select: (params) => ({ playlistId: Number(params.playlistId) })
   });
-  const { scrollTopOffset } = routeApi.useSearch();
 
   const queue = useSelector(store, (state) => state.queue);
   const [playlistSortingState, setPlaylistSortingState] = useSortingState(
@@ -227,9 +226,9 @@ export default function PlaylistInfoPage() {
         ]}
       />
       <VirtualizedList
+        restoreScroll
         data={playlistSongs}
         fixedItemHeight={60}
-        scrollTopOffset={scrollTopOffset}
         components={{
           Header: () => (
             <PlaylistInfoAndImgContainer playlist={playlistData} songs={playlistSongs} />

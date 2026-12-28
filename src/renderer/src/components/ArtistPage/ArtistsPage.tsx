@@ -7,7 +7,7 @@ import Button from '@renderer/components/Button';
 import Dropdown from '@renderer/components/Dropdown';
 import EmptyState from '@renderer/components/EmptyState';
 import MainContainer from '@renderer/components/MainContainer';
-import VirtualizedGrid from '@renderer/components/VirtualizedGrid';
+import VirtualizedCardRows from '@renderer/components/VirtualizedCardRows';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useFilteringState, useSortingState } from '@renderer/hooks/useSettings';
@@ -41,7 +41,6 @@ export function ArtistsPage() {
 
   const { toggleMultipleSelections } = useContext(AppUpdateContext);
   const {
-    scrollTopOffset,
     sortingOrder = artistsPageSortingState || 'aToZ',
     filteringOrder = artistsPageFilteringState || 'notSelected'
   } = artistsRouteApi.useSearch();
@@ -143,17 +142,11 @@ export function ArtistsPage() {
           className={`artists-container flex h-full! flex-wrap ${!(artistsData && artistsData.length > 0) && 'hidden'}`}
         >
           {artistsData && artistsData.length > 0 && (
-            <VirtualizedGrid
+            <VirtualizedCardRows
+              restoreScroll
               data={artistsData}
               fixedItemWidth={MIN_ITEM_WIDTH}
               fixedItemHeight={MIN_ITEM_HEIGHT}
-              scrollTopOffset={scrollTopOffset}
-              onDebouncedScroll={(range) => {
-                navigate({
-                  replace: true,
-                  search: (prev) => ({ ...prev, scrollTopOffset: range.startIndex })
-                });
-              }}
               itemContent={(index, artist) => {
                 return (
                   <Artist

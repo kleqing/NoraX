@@ -44,8 +44,6 @@ const playlistData: Playlist = {
  * @returns A React element representing the History playlist information page.
  */
 export default function HistoryPlaylistInfoPage() {
-  const { scrollTopOffset } = routeApi.useSearch();
-
   const queue = useSelector(store, (state) => state.queue);
   const [playlistSortingState, setPlaylistSortingState] = useSortingState(
     'playlistDetailPage',
@@ -172,9 +170,9 @@ export default function HistoryPlaylistInfoPage() {
         ]}
       />
       <VirtualizedList
+        restoreScroll
         data={historySongs}
         fixedItemHeight={60}
-        scrollTopOffset={scrollTopOffset}
         components={{
           Header: () => <PlaylistInfoAndImgContainer playlist={playlistData} songs={historySongs} />
         }}

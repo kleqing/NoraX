@@ -4,7 +4,7 @@ import EmptyState from '@renderer/components/EmptyState';
 import MainContainer from '@renderer/components/MainContainer';
 import Song from '@renderer/components/SongsPage/Song';
 import { songFilterOptions, songSortOptions } from '@renderer/components/SongsPage/SongOptions';
-import VirtualizedList from '@renderer/components/VirtualizedList';
+import SongRows from '@renderer/components/SongsPage/SongRows';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useFilteringState, useSortingState, useUiPreferences } from '@renderer/hooks/useSettings';
@@ -48,7 +48,6 @@ export function SongsPage() {
   } = useContext(AppUpdateContext);
   const { t } = useTranslation();
   const {
-    scrollTopOffset,
     sortingOrder = songsPageSortingState || 'aToZ',
     filteringOrder = songsPageFilteringState || 'notSelected'
   } = songsRouteApi.useSearch();
@@ -268,20 +267,9 @@ export function SongsPage() {
       </div>
       <div className="songs-container appear-from-bottom h-full flex-1 delay-100">
         {songData && songData.length > 0 && (
-          <VirtualizedList
+          <SongRows
             data={songData}
-            fixedItemHeight={60}
-            scrollTopOffset={scrollTopOffset}
-            onDebouncedScroll={(range) => {
-              navigate({
-                replace: true,
-                search: (prev) => ({
-                  ...prev,
-                  scrollTopOffset: range.startIndex
-                })
-              });
-            }}
-            itemContent={(index, song) => {
+            renderSong={(index, song) => {
               if (song)
                 return (
                   <Song

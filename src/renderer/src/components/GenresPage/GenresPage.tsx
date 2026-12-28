@@ -107,15 +107,10 @@ export function GenresPage() {
         >
           {genresData && genresData.length > 0 && (
             <VirtualizedGrid
+              restoreScroll
               data={genresData}
               fixedItemWidth={MIN_ITEM_WIDTH}
               fixedItemHeight={MIN_ITEM_HEIGHT}
-              onDebouncedScroll={(range) => {
-                navigate({
-                  replace: true,
-                  search: (prev) => ({ ...prev, scrollTopOffset: range.startIndex })
-                });
-              }}
               itemContent={(index, genre) => {
                 return (
                   <Genre

@@ -8,11 +8,8 @@ player skips do not change the viewed route.
 
 ## #16 — Navigation scroll restoration
 
-**Deferred — known regression.** The attempted restoration changes caused
-black frames, incorrect scroll positions and broken album grid layouts.
-The implementation was reverted to the dev baseline. Further work needs
-Electron verification of Back/Forward, responsive grids, and deep scrolling
-before enabling a new restoration mechanism.
+**Done — UAT passed.** Songs, Artists and Albums were confirmed by the user
+after the final page-specific restoration changes. The feature is accepted.
 
 ## #17 — Optional scrolling titles
 

@@ -41,11 +41,8 @@ export function GenreInfoPage() {
 
   const { t } = useTranslation();
   const navigate = useNavigate({ from: '/main-player/genres/$genreId' });
-  const {
-    scrollTopOffset,
-    sortingOrder = genreDetailSortingState,
-    filteringOrder = genreDetailFilteringState
-  } = genreInfoRouteApi.useSearch();
+  const { sortingOrder = genreDetailSortingState, filteringOrder = genreDetailFilteringState } =
+    genreInfoRouteApi.useSearch();
 
   useEffect(() => {
     if (sortingOrder !== genreDetailSortingState) {
@@ -174,9 +171,9 @@ export function GenreInfoPage() {
       />
 
       <VirtualizedList
+        restoreScroll
         data={genreSongs}
         fixedItemHeight={60}
-        scrollTopOffset={scrollTopOffset}
         components={{
           Header: () => <GenreImgAndInfoContainer genreData={genreData} genreSongs={genreSongs} />
         }}
