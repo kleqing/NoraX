@@ -8,11 +8,8 @@ player skips do not change the viewed route.
 
 ## #16 — Navigation scroll restoration
 
-**Partial UAT — in progress.** Songs passed the reported UAT. Artists works
-in the latest reported UAT and remains half-done pending repeated checks.
-Albums restores scroll correctly in the latest reported UAT, with a brief
-flash on Back. The initial row restoration was adjusted to address the flash
-and still needs UAT. Verify responsive layouts and repeated Back/Forward.
+**Done — UAT passed.** Songs, Artists and Albums were confirmed by the user
+after the final page-specific restoration changes. The feature is accepted.
 
 ## #17 — Optional scrolling titles
 

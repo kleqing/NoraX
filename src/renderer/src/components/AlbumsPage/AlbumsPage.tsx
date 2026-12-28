@@ -1,10 +1,10 @@
 import { Album } from '@renderer/components/AlbumsPage/Album';
 import { albumSortOptions } from '@renderer/components/AlbumsPage/AlbumOptions';
+import AlbumRows from '@renderer/components/AlbumsPage/AlbumRows';
 import Button from '@renderer/components/Button';
 import Dropdown from '@renderer/components/Dropdown';
 import EmptyState from '@renderer/components/EmptyState';
 import MainContainer from '@renderer/components/MainContainer';
-import VirtualizedCardRows from '@renderer/components/VirtualizedCardRows';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useSortingState } from '@renderer/hooks/useSettings';
@@ -106,12 +106,11 @@ export function AlbumsPage() {
           className={`albums-container h-full w-full grow ${!(albumsData && albumsData.length > 0) && 'hidden'}`}
         >
           {albumsData && albumsData.length > 0 && (
-            <VirtualizedCardRows
-              restoreScroll
+            <AlbumRows
               data={albumsData}
-              fixedItemWidth={MIN_ITEM_WIDTH}
-              fixedItemHeight={MIN_ITEM_HEIGHT}
-              itemContent={(index, item) => {
+              cardWidth={MIN_ITEM_WIDTH}
+              rowHeight={MIN_ITEM_HEIGHT}
+              renderCard={(index, item) => {
                 return (
                   <Album
                     index={index}

@@ -4,11 +4,10 @@ import EmptyState from '@renderer/components/EmptyState';
 import MainContainer from '@renderer/components/MainContainer';
 import Song from '@renderer/components/SongsPage/Song';
 import { songFilterOptions, songSortOptions } from '@renderer/components/SongsPage/SongOptions';
-import VirtualizedList from '@renderer/components/VirtualizedList';
+import SongRows from '@renderer/components/SongsPage/SongRows';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useFilteringState, useSortingState, useUiPreferences } from '@renderer/hooks/useSettings';
-import { useSongsScrollRestoration } from '@renderer/hooks/useSongsScrollRestoration';
 import { queryClient } from '@renderer/index';
 import { songQuery } from '@renderer/queries/songs';
 import { store } from '@renderer/store/store';
@@ -53,7 +52,6 @@ export function SongsPage() {
     filteringOrder = songsPageFilteringState || 'notSelected'
   } = songsRouteApi.useSearch();
   const navigate = useNavigate({ from: '/main-player/songs/' });
-  const { scrollerRef } = useSongsScrollRestoration();
 
   const {
     data: { data: songData }
@@ -269,11 +267,9 @@ export function SongsPage() {
       </div>
       <div className="songs-container appear-from-bottom h-full flex-1 delay-100">
         {songData && songData.length > 0 && (
-          <VirtualizedList
-            scrollerRef={scrollerRef}
+          <SongRows
             data={songData}
-            fixedItemHeight={60}
-            itemContent={(index, song) => {
+            renderSong={(index, song) => {
               if (song)
                 return (
                   <Song
