@@ -141,8 +141,8 @@ export default function MusicFoldersPage() {
     >
       <>
         {musicFolders && musicFolders.length > 0 && (
-          <div className="title-container text-font-color-highlight dark:text-dark-font-color-highlight mt-2 mb-8 flex items-center justify-between text-3xl font-medium">
-            <div className="container flex">
+          <div className="title-container text-font-color-highlight dark:text-dark-font-color-highlight mt-2 mb-8 flex flex-wrap items-center justify-between gap-y-2 text-3xl font-medium">
+            <div className="flex items-center">
               {t('foldersPage.musicFolders')}
               <div className="other-stats-container text-font-color-black dark:text-font-color-white ml-12 flex items-center text-xs">
                 {isMultipleSelectionEnabled ? (
@@ -163,7 +163,7 @@ export default function MusicFoldersPage() {
               </div>
             </div>
             {musicFolders.length > 0 && (
-              <div className="other-controls-container flex text-sm">
+              <div className="other-controls-container ml-auto flex flex-wrap items-center text-sm">
                 <Button
                   className="select-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
                   iconName={isMultipleSelectionEnabled ? 'remove_done' : 'checklist'}

@@ -79,8 +79,8 @@ export function ArtistsPage() {
     >
       <>
         {artistsData.length > 0 && (
-          <div className="title-container text-font-color-highlight dark:text-dark-font-color-highlight mt-1 mb-8 flex items-center pr-4 text-3xl font-medium">
-            <div className="container flex">
+          <div className="title-container text-font-color-highlight dark:text-dark-font-color-highlight mt-2 mb-8 flex flex-wrap items-center justify-between gap-y-2 pr-4 text-3xl font-medium">
+            <div className="flex items-center">
               {t('common.artist_other')}{' '}
               <div className="other-stats-container text-font-color-black dark:text-font-color-white ml-12 flex items-center text-xs">
                 {isMultipleSelectionEnabled ? (
@@ -101,7 +101,7 @@ export function ArtistsPage() {
                 )}
               </div>
             </div>
-            <div className="other-control-container flex">
+            <div className="other-controls-container ml-auto flex flex-wrap items-center">
               <Button
                 label={t(`common.${isMultipleSelectionEnabled ? 'unselectAll' : 'select'}`)}
                 className="select-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
