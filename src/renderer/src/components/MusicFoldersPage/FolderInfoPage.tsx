@@ -38,11 +38,8 @@ export default function MusicFolderInfoPage() {
     'notSelected',
     `folder:${folderPath}`
   );
-  const {
-    scrollTopOffset,
-    filteringOrder = folderFilteringState,
-    sortingOrder = folderSortingState
-  } = routeApi.useSearch();
+  const { filteringOrder = folderFilteringState, sortingOrder = folderSortingState } =
+    routeApi.useSearch();
 
   useEffect(() => {
     if (sortingOrder !== folderSortingState) {
@@ -263,9 +260,9 @@ export default function MusicFolderInfoPage() {
         <div className="songs-container h-full flex-1 pb-2">
           {folderSongs && folderSongs.length > 0 && (
             <VirtualizedList
+              restoreScroll
               data={folderSongs}
               fixedItemHeight={60}
-              scrollTopOffset={scrollTopOffset}
               itemContent={(index, song) => {
                 if (song)
                   return (

@@ -4,7 +4,7 @@ import Button from '@renderer/components/Button';
 import Dropdown from '@renderer/components/Dropdown';
 import EmptyState from '@renderer/components/EmptyState';
 import MainContainer from '@renderer/components/MainContainer';
-import VirtualizedGrid from '@renderer/components/VirtualizedGrid';
+import VirtualizedCardRows from '@renderer/components/VirtualizedCardRows';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useSortingState } from '@renderer/hooks/useSettings';
@@ -106,16 +106,11 @@ export function AlbumsPage() {
           className={`albums-container h-full w-full grow ${!(albumsData && albumsData.length > 0) && 'hidden'}`}
         >
           {albumsData && albumsData.length > 0 && (
-            <VirtualizedGrid
+            <VirtualizedCardRows
+              restoreScroll
               data={albumsData}
               fixedItemWidth={MIN_ITEM_WIDTH}
               fixedItemHeight={MIN_ITEM_HEIGHT}
-              onDebouncedScroll={(range) => {
-                navigate({
-                  replace: true,
-                  search: (prev) => ({ ...prev, scrollTopOffset: range.startIndex })
-                });
-              }}
               itemContent={(index, item) => {
                 return (
                   <Album

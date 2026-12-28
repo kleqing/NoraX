@@ -29,7 +29,7 @@ export function AlbumInfoPage() {
     'trackNoDescending',
     `album:${albumId}`
   );
-  const { scrollTopOffset, sortingOrder = albumDetailSortingState } = albumInfoRouteApi.useSearch();
+  const { sortingOrder = albumDetailSortingState } = albumInfoRouteApi.useSearch();
   const navigate = useNavigate({ from: '/main-player/albums/$albumId' });
 
   const { preferences } = useUiPreferences();
@@ -159,9 +159,9 @@ export function AlbumInfoPage() {
       />
 
       <VirtualizedList
+        restoreScroll
         data={albumSongs}
         fixedItemHeight={60}
-        scrollTopOffset={scrollTopOffset}
         components={{
           Header: () => <AlbumImgAndInfoContainer albumData={albumData} songsData={albumSongs} />,
           Footer: onlineAlbumInfo

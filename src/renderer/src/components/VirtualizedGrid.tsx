@@ -1,3 +1,4 @@
+import { useVirtualPageScrollRef } from '@renderer/hooks/useVirtualPageScrollRef';
 import { useDebouncedCallback } from '@tanstack/react-pacer';
 import { type CSSProperties, type ForwardedRef, type ReactNode, forwardRef, useMemo } from 'react';
 import {
@@ -12,6 +13,7 @@ type Props<T extends object> = {
   fixedItemHeight: number;
   fixedItemWidth: number;
   scrollTopOffset?: number;
+  restoreScroll?: boolean;
   itemContent: (index: number, item: T) => ReactNode;
   components?: GridComponents<T>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,6 +32,7 @@ const Grid = <T extends object>(props: Props<T>, ref) => {
     fixedItemHeight,
     fixedItemWidth,
     scrollTopOffset,
+    restoreScroll = false,
     itemContent,
     components = {},
     scrollerRef,
@@ -38,6 +41,11 @@ const Grid = <T extends object>(props: Props<T>, ref) => {
     onChange,
     onDebouncedScroll
   } = props;
+  const { scrollerRef: restoredScrollerRef } = useVirtualPageScrollRef(
+    restoreScroll,
+    scrollerRef,
+    true
+  );
 
   const handleDebouncedScroll = useDebouncedCallback(
     (range: ListRange) => {
@@ -94,8 +102,8 @@ const Grid = <T extends object>(props: Props<T>, ref) => {
       useWindowScroll={useWindowScroll}
       components={{ ...gridComponents, ...components }}
       ref={ref}
-      initialTopMostItemIndex={{ index: scrollTopOffset ?? 0 }}
-      scrollerRef={scrollerRef}
+      initialTopMostItemIndex={{ index: restoreScroll ? 0 : (scrollTopOffset ?? 0) }}
+      scrollerRef={restoreScroll ? restoredScrollerRef : scrollerRef}
       increaseViewportBy={{
         top: fixedItemHeight * PRELOADED_ITEM_THROUGH_VIEWPORT_COUNT,
         bottom: fixedItemHeight * PRELOADED_ITEM_THROUGH_VIEWPORT_COUNT

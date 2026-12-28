@@ -199,18 +199,13 @@ export default function PlaylistsPage() {
         {playlists.length > 0 ? (
           <div className="playlists-container appear-from-bottom flex h-full flex-wrap delay-100">
             <VirtualizedGrid
+              restoreScroll
               components={{
                 Header: SpecialPlaylistsHeader
               }}
               data={playlists}
               fixedItemWidth={MIN_ITEM_WIDTH}
               fixedItemHeight={MIN_ITEM_HEIGHT}
-              onDebouncedScroll={(range) => {
-                navigate({
-                  replace: true,
-                  search: (prev) => ({ ...prev, scrollTopOffset: range.startIndex })
-                });
-              }}
               itemContent={(index, playlist) => {
                 return <Playlist index={index} selectAllHandler={selectAllHandler} {...playlist} />;
               }}

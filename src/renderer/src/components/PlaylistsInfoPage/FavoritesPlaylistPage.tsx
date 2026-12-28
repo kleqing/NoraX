@@ -47,8 +47,6 @@ const playlistData: Playlist = {
  * @returns The React element representing the Favorites playlist info page.
  */
 export default function FavoritesPlaylistInfoPage() {
-  const { scrollTopOffset } = routeApi.useSearch();
-
   const queue = useSelector(store, (state) => state.queue);
   const [playlistSortingState, setPlaylistSortingState] = useSortingState(
     'playlistDetailPage',
@@ -187,9 +185,9 @@ export default function FavoritesPlaylistInfoPage() {
         ]}
       />
       <VirtualizedList
+        restoreScroll
         data={favoriteSongs}
         fixedItemHeight={60}
-        scrollTopOffset={scrollTopOffset}
         components={{
           Header: () => (
             <PlaylistInfoAndImgContainer playlist={playlistData} songs={favoriteSongs} />
