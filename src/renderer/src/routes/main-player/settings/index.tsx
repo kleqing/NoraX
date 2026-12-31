@@ -15,9 +15,6 @@ export const Route = createFileRoute('/main-player/settings/')({
     highlightPath: typeof search.highlightPath === 'string' ? search.highlightPath : undefined
   }),
   loader: async () => {
-    await Promise.all([
-      queryClient.ensureQueryData(settingsQuery.all),
-      queryClient.ensureQueryData(settingsQuery.unparsableSongs)
-    ]);
+    await queryClient.ensureQueryData(settingsQuery.all);
   }
 });

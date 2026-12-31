@@ -2,13 +2,14 @@ import { normalizedKeys } from '@renderer/other/appShortcuts';
 import { resolveShortcuts } from '@renderer/other/keyboardShortcutsDefaults';
 import { store } from '@renderer/store/store';
 import { requestAppThemeChange } from '@renderer/utils/appThemeController';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppShortcutsPrompt } from '../components/LazyPrompts';
+import { userPreferencesQuery } from '../queries/userPreferences';
 import { useAudioPlayer } from './useAudioPlayer';
-import { useUserPreferences } from './useUserPreferences';
 
 /** Dependencies required by the keyboard shortcuts hook */
 export interface KeyboardShortcutDependencies {
@@ -90,7 +91,7 @@ export function useKeyboardShortcuts(dependencies: KeyboardShortcutDependencies)
   const navigate = useNavigate();
   const { t } = useTranslation();
   const player = useAudioPlayer();
-  const { keyboardShortcuts: shortcutOverrides } = useUserPreferences();
+  const { data: shortcutOverrides } = useQuery(userPreferencesQuery.keyboardShortcuts);
 
   const {
     toggleSongPlayback,

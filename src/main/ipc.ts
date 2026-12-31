@@ -368,7 +368,9 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
       addIgnoredDuplicate(duplicateGroupId, songId)
     );
 
-    ipcMain.handle('app/getStorageUsage', () => getStorageUsage());
+    ipcMain.handle('app/getStorageUsage', (_, forceRefresh?: boolean) =>
+      getStorageUsage(forceRefresh === true)
+    );
     ipcMain.handle('app/getDatabaseMetrics', () => getDatabaseMetrics());
 
     ipcMain.handle('app/getUserData', async () => {

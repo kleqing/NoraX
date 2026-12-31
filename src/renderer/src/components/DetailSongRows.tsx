@@ -1,7 +1,7 @@
 import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
 import { getScrollEntryKey, shouldRestoreScroll } from '@renderer/utils/scrollNavigation';
 import { getScrollPositionStore } from '@renderer/utils/scrollPositionStore';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 const ROW_HEIGHT = 60;
 const BUFFER = 4;
@@ -15,6 +15,21 @@ export type DetailSongRowsProps = {
   children?: ReactNode;
   className?: string;
 };
+
+// Reuse the rendered contents of overlapping rows as the window moves. In
+// playlist detail renderSong creates per-song menu arrays; calling it again for
+// every retained row would defeat Song's own memoization on every scroll step.
+const DetailSongRow = memo(function DetailSongRow({
+  index,
+  song,
+  renderSong
+}: {
+  index: number;
+  song: SongData;
+  renderSong: DetailSongRowsProps['renderSong'];
+}) {
+  return renderSong(index, song);
+});
 
 export default function DetailSongRows({
   path,
@@ -77,7 +92,7 @@ export default function DetailSongRows({
         key={data[index].songId}
         style={{ position: 'absolute', top: index * ROW_HEIGHT, height: ROW_HEIGHT, width: '100%' }}
       >
-        {renderSong(index, data[index])}
+        <DetailSongRow index={index} song={data[index]} renderSong={renderSong} />
       </div>
     );
   }

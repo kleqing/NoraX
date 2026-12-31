@@ -3,7 +3,7 @@ import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useCallback, useContext, useMemo } from 'react';
+import { useCallback, useContext, useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DefaultAlbumCover from '../../assets/images/webp/album_cover_default.webp';
@@ -19,13 +19,11 @@ interface AlbumProp extends Album {
   selectAllHandler?: (_upToId?: number) => void;
 }
 
-export const Album = (props: AlbumProp) => {
+const AlbumCard = (props: AlbumProp) => {
   const isMultipleSelectionEnabled = useSelector(
     store,
     (state) => state.multipleSelectionsData.isEnabled
   );
-  const multipleSelectionsData = useSelector(store, (state) => state.multipleSelectionsData);
-  const queue = useSelector(store, (state) => state.queue);
 
   const {
     createQueue,
@@ -65,7 +63,7 @@ export const Album = (props: AlbumProp) => {
 
   const playAlbumSongsForMultipleSelections = useCallback(
     (isShuffle = false) => {
-      const { multipleSelections: albumIds } = multipleSelectionsData;
+      const { multipleSelections: albumIds } = store.state.multipleSelectionsData;
 
       window.api.albumsData
         .getAlbumData(albumIds)
@@ -98,11 +96,11 @@ export const Album = (props: AlbumProp) => {
         })
         .catch((err) => console.error(err));
     },
-    [createQueue, multipleSelectionsData]
+    [createQueue]
   );
 
   const addToQueueForMultipleSelections = useCallback(() => {
-    const { multipleSelections: albumIds } = multipleSelectionsData;
+    const { multipleSelections: albumIds } = store.state.multipleSelectionsData;
     window.api.genresData
       .getGenresData(albumIds)
       .then((albums) => {
@@ -121,8 +119,10 @@ export const Album = (props: AlbumProp) => {
       })
       .then((songs) => {
         if (Array.isArray(songs)) {
-          queue.songIds.push(...songs.filter(isSongPlayableInQueue).map((song) => song.songId));
-          updateQueueData(undefined, queue.songIds);
+          updateQueueData(undefined, [
+            ...store.state.queue.songIds,
+            ...songs.filter(isSongPlayableInQueue).map((song) => song.songId)
+          ]);
           addNewNotifications([
             {
               id: 'newSongsToQueue',
@@ -134,7 +134,7 @@ export const Album = (props: AlbumProp) => {
         return undefined;
       })
       .catch((err) => console.error(err));
-  }, [addNewNotifications, multipleSelectionsData, queue.songIds, t, updateQueueData]);
+  }, [addNewNotifications, t, updateQueueData]);
 
   const showAlbumInfoPage = useCallback(
     () =>
@@ -145,16 +145,19 @@ export const Album = (props: AlbumProp) => {
     [navigate, props.albumId]
   );
 
-  const isAMultipleSelection = useMemo(() => {
-    if (!multipleSelectionsData.isEnabled) return false;
-    if (multipleSelectionsData.selectionType !== 'album') return false;
-    if (multipleSelectionsData.multipleSelections.length <= 0) return false;
-    if (
-      multipleSelectionsData.multipleSelections.some((selectionId) => selectionId === props.albumId)
-    )
-      return true;
-    return false;
-  }, [multipleSelectionsData, props.albumId]);
+  const isTypeSelectionEnabled = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'album'
+  );
+  const isAMultipleSelection = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'album' &&
+      state.multipleSelectionsData.multipleSelections.includes(props.albumId)
+  );
 
   const albumArtists = useMemo(() => {
     const { artists } = props;
@@ -186,10 +189,10 @@ export const Album = (props: AlbumProp) => {
     return <span className="text-xs font-normal">{t('common.unknownArtist')}</span>;
   }, [isAMultipleSelection, props, t]);
 
-  const contextMenuItems: ContextMenuItem[] = useMemo(() => {
+  const contextMenuItems: () => ContextMenuItem[] = useCallback(() => {
     const isMultipleSelectionsEnabled =
-      multipleSelectionsData.selectionType === 'album' &&
-      multipleSelectionsData.multipleSelections.length !== 1 &&
+      store.state.multipleSelectionsData.selectionType === 'album' &&
+      store.state.multipleSelectionsData.multipleSelections.length !== 1 &&
       isAMultipleSelection;
     return [
       {
@@ -218,8 +221,10 @@ export const Album = (props: AlbumProp) => {
         handlerFunction: () => {
           if (isMultipleSelectionsEnabled) addToQueueForMultipleSelections();
           else {
-            queue.songIds.push(...props.songs.map((song) => song.songId));
-            updateQueueData(undefined, queue.songIds);
+            updateQueueData(undefined, [
+              ...store.state.queue.songIds,
+              ...props.songs.map((song) => song.songId)
+            ]);
             addNewNotifications([
               {
                 id: 'newSongsToQueue',
@@ -270,13 +275,12 @@ export const Album = (props: AlbumProp) => {
     addToQueueForMultipleSelections,
     isAMultipleSelection,
     isMultipleSelectionEnabled,
-    multipleSelectionsData.multipleSelections.length,
-    multipleSelectionsData.selectionType,
+
     playAlbumSongs,
     playAlbumSongsForMultipleSelections,
     props.albumId,
     props.songs,
-    queue.songIds,
+
     showAlbumInfoPage,
     t,
     toggleMultipleSelections,
@@ -284,14 +288,12 @@ export const Album = (props: AlbumProp) => {
     updateQueueData
   ]);
 
-  const contextMenuItemData = useMemo(
+  const contextMenuItemData = useCallback(
     (): ContextMenuAdditionalData =>
-      isMultipleSelectionEnabled &&
-      multipleSelectionsData.selectionType === 'album' &&
-      isAMultipleSelection
+      isTypeSelectionEnabled && isAMultipleSelection
         ? {
             title: t('album.selectedAlbumCount', {
-              count: multipleSelectionsData.multipleSelections.length
+              count: store.state.multipleSelectionsData.multipleSelections.length
             }),
             artworkPath: DefaultAlbumCover
           }
@@ -304,9 +306,8 @@ export const Album = (props: AlbumProp) => {
           },
     [
       isAMultipleSelection,
-      isMultipleSelectionEnabled,
-      multipleSelectionsData.multipleSelections.length,
-      multipleSelectionsData.selectionType,
+      isTypeSelectionEnabled,
+
       props.artists,
       props?.artworkPaths?.optimizedArtworkPath,
       props.songs.length,
@@ -329,7 +330,7 @@ export const Album = (props: AlbumProp) => {
           : 'hover:bg-background-color-2/50 dark:hover:bg-dark-background-color-2/50'
       }`}
       onContextMenu={(e) =>
-        updateContextMenuData(true, contextMenuItems, e.pageX, e.pageY, contextMenuItemData)
+        updateContextMenuData(true, contextMenuItems(), e.pageX, e.pageY, contextMenuItemData())
       }
       onClick={(e) => {
         e.preventDefault();
@@ -337,7 +338,7 @@ export const Album = (props: AlbumProp) => {
           props.selectAllHandler(props.albumId);
         else if (e.getModifierState('Control') === true && !isMultipleSelectionEnabled)
           toggleMultipleSelections(!isAMultipleSelection, 'album', [props.albumId]);
-        else if (isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'album')
+        else if (isTypeSelectionEnabled)
           updateMultipleSelections(props.albumId, 'album', isAMultipleSelection ? 'remove' : 'add');
         else showAlbumInfoPage();
       }}
@@ -346,7 +347,7 @@ export const Album = (props: AlbumProp) => {
       }}
     >
       <div className="album-cover-and-play-btn-container relative h-[70%] cursor-pointer overflow-hidden">
-        {isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'album' ? (
+        {isTypeSelectionEnabled ? (
           <MultipleSelectionCheckbox
             id={props.albumId}
             selectionType="album"
@@ -402,3 +403,5 @@ export const Album = (props: AlbumProp) => {
     </div>
   );
 };
+
+export const Album = memo(AlbumCard);

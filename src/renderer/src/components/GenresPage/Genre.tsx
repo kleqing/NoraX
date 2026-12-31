@@ -4,7 +4,7 @@ import { getGenreCardColors } from '@renderer/utils/getGenreCardColors';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useCallback, useContext, useMemo } from 'react';
+import { useCallback, useContext, useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DefaultGenreCover from '../../assets/images/webp/genre-cover-default.webp';
@@ -31,8 +31,6 @@ const Genre = (props: GenreProp) => {
     store,
     (state) => state.multipleSelectionsData.isEnabled
   );
-  const multipleSelectionsData = useSelector(store, (state) => state.multipleSelectionsData);
-  const queue = useSelector(store, (state) => state.queue);
 
   const {
     createQueue,
@@ -97,7 +95,7 @@ const Genre = (props: GenreProp) => {
 
   const playGenreSongsForMultipleSelections = useCallback(
     (isShuffle = false) => {
-      const { multipleSelections: genreIds } = multipleSelectionsData;
+      const { multipleSelections: genreIds } = store.state.multipleSelectionsData;
       window.api.genresData
         .getGenresData(genreIds)
         .then((genres) => {
@@ -129,11 +127,11 @@ const Genre = (props: GenreProp) => {
         })
         .catch((err) => console.error(err));
     },
-    [createQueue, multipleSelectionsData]
+    [createQueue]
   );
 
   const addToQueueForMultipleSelections = useCallback(() => {
-    const { multipleSelections: genreIds } = multipleSelectionsData;
+    const { multipleSelections: genreIds } = store.state.multipleSelectionsData;
     window.api.genresData
       .getGenresData(genreIds)
       .then((genres) => {
@@ -152,8 +150,10 @@ const Genre = (props: GenreProp) => {
       })
       .then((songs) => {
         if (Array.isArray(songs)) {
-          queue.songIds.push(...songs.filter(isSongPlayableInQueue).map((song) => song.songId));
-          updateQueueData(undefined, queue.songIds);
+          updateQueueData(undefined, [
+            ...store.state.queue.songIds,
+            ...songs.filter(isSongPlayableInQueue).map((song) => song.songId)
+          ]);
           addNewNotifications([
             {
               id: 'newSongsToQueue',
@@ -167,21 +167,26 @@ const Genre = (props: GenreProp) => {
         return undefined;
       })
       .catch((err) => console.error(err));
-  }, [addNewNotifications, multipleSelectionsData, queue.songIds, t, updateQueueData]);
+  }, [addNewNotifications, t, updateQueueData]);
 
-  const isAMultipleSelection = useMemo(() => {
-    if (!multipleSelectionsData.isEnabled) return false;
-    if (multipleSelectionsData.selectionType !== 'genre') return false;
-    if (multipleSelectionsData.multipleSelections.length <= 0) return false;
-    if (multipleSelectionsData.multipleSelections.some((selectionId) => selectionId === genreId))
-      return true;
-    return false;
-  }, [multipleSelectionsData, genreId]);
+  const isTypeSelectionEnabled = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'genre'
+  );
+  const isAMultipleSelection = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'genre' &&
+      state.multipleSelectionsData.multipleSelections.includes(genreId)
+  );
 
-  const contextMenuItems: ContextMenuItem[] = useMemo(() => {
+  const contextMenuItems: () => ContextMenuItem[] = useCallback(() => {
     const isMultipleSelectionsEnabled =
-      multipleSelectionsData.selectionType === 'genre' &&
-      multipleSelectionsData.multipleSelections.length !== 1 &&
+      store.state.multipleSelectionsData.selectionType === 'genre' &&
+      store.state.multipleSelectionsData.multipleSelections.length !== 1 &&
       isAMultipleSelection;
 
     return [
@@ -211,8 +216,7 @@ const Genre = (props: GenreProp) => {
         handlerFunction: () => {
           if (isMultipleSelectionsEnabled) addToQueueForMultipleSelections();
           else {
-            queue.songIds.push(...songIds);
-            updateQueueData(undefined, queue.songIds);
+            updateQueueData(undefined, [...store.state.queue.songIds, ...songIds]);
             addNewNotifications([
               {
                 id: 'newSongsToQueue',
@@ -260,8 +264,6 @@ const Genre = (props: GenreProp) => {
       }
     ];
   }, [
-    multipleSelectionsData.selectionType,
-    multipleSelectionsData.multipleSelections.length,
     isAMultipleSelection,
     t,
     goToGenreInfoPage,
@@ -269,7 +271,6 @@ const Genre = (props: GenreProp) => {
     playGenreSongs,
     toggleMultipleSelections,
     addToQueueForMultipleSelections,
-    queue,
     songIds,
     updateQueueData,
     addNewNotifications,
@@ -278,14 +279,12 @@ const Genre = (props: GenreProp) => {
     updateMultipleSelections
   ]);
 
-  const contextMenuItemData = useMemo(
+  const contextMenuItemData = useCallback(
     () =>
-      isMultipleSelectionEnabled &&
-      multipleSelectionsData.selectionType === 'genre' &&
-      isAMultipleSelection
+      isTypeSelectionEnabled && isAMultipleSelection
         ? {
             title: t(`genre.selectedGenreCount`, {
-              count: multipleSelectionsData.multipleSelections.length
+              count: store.state.multipleSelectionsData.multipleSelections.length
             }),
             artworkPath: DefaultGenreCover
           }
@@ -297,9 +296,8 @@ const Genre = (props: GenreProp) => {
     [
       artworkPaths?.optimizedArtworkPath,
       isAMultipleSelection,
-      isMultipleSelectionEnabled,
-      multipleSelectionsData.multipleSelections.length,
-      multipleSelectionsData.selectionType,
+      isTypeSelectionEnabled,
+
       songIds.length,
       t,
       title
@@ -312,9 +310,7 @@ const Genre = (props: GenreProp) => {
       params={{ genreId: String(genreId) }}
       preload={isMultipleSelectionEnabled ? false : undefined}
       className={`genre group ${backgroundClassName} relative mr-10 mb-6 flex h-36 w-72 cursor-pointer items-center gap-4 overflow-hidden rounded-2xl p-4 backdrop-blur-md transition-[border,border-color,filter] ${className} ${
-        isMultipleSelectionEnabled &&
-        multipleSelectionsData.selectionType === 'genre' &&
-        'border-4 border-transparent'
+        isTypeSelectionEnabled && 'border-4 border-transparent'
       } ${isAMultipleSelection && 'border-font-color-highlight! dark:border-dark-font-color-highlight!'}`}
       style={{
         backgroundColor
@@ -324,12 +320,12 @@ const Genre = (props: GenreProp) => {
         if (e.getModifierState('Shift') === true && selectAllHandler) selectAllHandler(genreId);
         else if (e.getModifierState('Control') === true && !isMultipleSelectionEnabled)
           toggleMultipleSelections(!isAMultipleSelection, 'genre', [genreId]);
-        else if (isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'genre')
+        else if (isTypeSelectionEnabled)
           updateMultipleSelections(genreId, 'genre', isAMultipleSelection ? 'remove' : 'add');
         else goToGenreInfoPage();
       }}
       onContextMenu={(e) =>
-        updateContextMenuData(true, contextMenuItems, e.pageX, e.pageY, contextMenuItemData)
+        updateContextMenuData(true, contextMenuItems(), e.pageX, e.pageY, contextMenuItemData())
       }
     >
       <div className="genre-artwork-container w-2/5 max-w-[100px]">
@@ -352,7 +348,7 @@ const Genre = (props: GenreProp) => {
             count: songIds.length
           })}
         </div>
-        {isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'genre' && (
+        {isTypeSelectionEnabled && (
           <MultipleSelectionCheckbox id={genreId} selectionType="genre" className="z-10 mt-2!" />
         )}
       </div>
@@ -360,4 +356,4 @@ const Genre = (props: GenreProp) => {
   );
 };
 
-export default Genre;
+export default memo(Genre);

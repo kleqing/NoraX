@@ -14,7 +14,6 @@ import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useSelector } from '@tanstack/react-store';
 import { lazy, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -39,7 +38,6 @@ export default function PlaylistInfoPage() {
     select: (params) => ({ playlistId: Number(params.playlistId) })
   });
 
-  const queue = useSelector(store, (state) => state.queue);
   const [playlistSortingState, setPlaylistSortingState] = useSortingState(
     'playlistDetailPage',
     'addedOrder',
@@ -153,7 +151,7 @@ export default function PlaylistInfoPage() {
 
   const addSongsToQueue = useCallback(() => {
     const validSongIds = playlistSongs.filter(isSongPlayableInQueue).map((song) => song.songId);
-    updateQueueData(undefined, [...queue.songIds, ...validSongIds]);
+    updateQueueData(undefined, [...store.state.queue.songIds, ...validSongIds]);
     addNewNotifications([
       {
         id: `addedToQueue`,
@@ -163,7 +161,7 @@ export default function PlaylistInfoPage() {
         })
       }
     ]);
-  }, [addNewNotifications, playlistSongs, queue.songIds, t, updateQueueData]);
+  }, [addNewNotifications, playlistSongs, t, updateQueueData]);
 
   const shuffleAndPlaySongs = useCallback(
     () =>

@@ -33,12 +33,15 @@ const getRootSize = (
         childProcess.execFile(
           'powershell.exe',
           [
+            '-NoProfile',
+            '-NonInteractive',
             '-command',
             'Get-CimInstance -ClassName Win32_LogicalDisk | Select-Object DeviceID, Size, FreeSpace'
           ],
+          { windowsHide: true },
           (error: unknown, stdout) => {
             if (error) {
-              reject(new Error(`exec error: ${error}`));
+              return reject(new Error(`exec error: ${error}`));
             }
 
             const drives = stdout.matchAll(winRootRegex);

@@ -1,17 +1,20 @@
 import Button from '@renderer/components/Button';
+import DetailSongRows from '@renderer/components/DetailSongRows';
 import Dropdown from '@renderer/components/Dropdown';
 import MainContainer from '@renderer/components/MainContainer';
 import Song from '@renderer/components/SongsPage/Song';
 import { songFilterOptions, songSortOptions } from '@renderer/components/SongsPage/SongOptions';
-import VirtualizedList from '@renderer/components/VirtualizedList';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
+import usePageEntrance from '@renderer/hooks/usePageEntrance';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useFilteringState, useSortingState, useUiPreferences } from '@renderer/hooks/useSettings';
+import { folderQuery } from '@renderer/queries/folders';
 import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { getRouteApi, useNavigate, useLocation } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const routeApi = getRouteApi('/main-player/folders/$folderPath');
@@ -53,74 +56,20 @@ export default function MusicFolderInfoPage() {
     }
   }, [filteringOrder, folderFilteringState, setFolderFilteringState]);
 
-  const [folderInfo, setFolderInfo] = useState<MusicFolder>();
-  const [folderSongs, setFolderSongs] = useState<SongData[]>([]);
-
-  const fetchFolderInfo = useCallback(() => {
-    if (folderPath) {
-      window.api.folderData
-        .getFolderData([folderPath])
-        .then((res) => {
-          if (res) return setFolderInfo(res[0]);
-          return undefined;
-        })
-        .catch((err) => console.error(err));
-    }
-    return undefined;
-  }, [folderPath]);
-
-  const fetchFolderSongs = useCallback(() => {
-    if (folderInfo && folderInfo.songIds.length > 0) {
-      window.api.audioLibraryControls
-        .getSongInfo(folderInfo.songIds, sortingOrder, filteringOrder)
-        .then((res) => {
-          if (res && res.length > 0) return setFolderSongs(res);
-          return undefined;
-        })
-        .catch((err) => console.error(err));
-    }
-  }, [filteringOrder, folderInfo, sortingOrder]);
-
-  useEffect(() => {
-    fetchFolderInfo();
-    const manageFolderInfoUpdatesInMusicFolderInfoPage = (e: Event) => {
-      if ('detail' in e) {
-        const dataEvents = (e as DetailAvailableEvent<DataUpdateEvent[]>).detail;
-        for (let i = 0; i < dataEvents.length; i += 1) {
-          const event = dataEvents[i];
-          if (event.dataType === 'userData/musicFolder') fetchFolderInfo();
-        }
-      }
-    };
-    document.addEventListener('app/dataUpdates', manageFolderInfoUpdatesInMusicFolderInfoPage);
-    return () => {
-      document.removeEventListener('app/dataUpdates', manageFolderInfoUpdatesInMusicFolderInfoPage);
-    };
-  }, [fetchFolderInfo]);
-
-  useEffect(() => {
-    fetchFolderSongs();
-    const manageSongUpdatesInMusicFolderInfoPage = (e: Event) => {
-      if ('detail' in e) {
-        const dataEvents = (e as DetailAvailableEvent<DataUpdateEvent[]>).detail;
-        for (let i = 0; i < dataEvents.length; i += 1) {
-          const event = dataEvents[i];
-          if (
-            event.dataType === 'songs/artworks' ||
-            event.dataType === 'songs/deletedSong' ||
-            event.dataType === 'songs/newSong' ||
-            event.dataType === 'songs/updatedSong' ||
-            (event.dataType === 'songs/likes' && event.eventData.length > 1)
-          )
-            fetchFolderSongs();
-        }
-      }
-    };
-    document.addEventListener('app/dataUpdates', manageSongUpdatesInMusicFolderInfoPage);
-    return () => {
-      document.removeEventListener('app/dataUpdates', manageSongUpdatesInMusicFolderInfoPage);
-    };
-  }, [fetchFolderSongs]);
+  const {
+    data: { folder: folderInfo, songs: folderSongs }
+  } = useSuspenseQuery(
+    folderQuery.detail({
+      folderPath,
+      sortType: sortingOrder,
+      filterType: filteringOrder
+    })
+  );
+  const pageRef = useRef<HTMLDivElement>(null);
+  const currentPath = useLocation({ select: (location) => location.pathname });
+  const scrollPath = useRef(currentPath).current;
+  const [rowsReady, setRowsReady] = useState(false);
+  usePageEntrance(pageRef, rowsReady);
 
   const selectAllHandler = useSelectAllHandler(folderSongs, 'songs', 'songId');
 
@@ -141,8 +90,8 @@ export default function MusicFolderInfoPage() {
 
       return { folderPath: path, folderName: name };
     }
-    return { folderPath: undefined, folderName: undefined };
-  }, [folderInfo]);
+    return { folderPath, folderName: folderPath.split(/[\\/]/).pop() };
+  }, [folderInfo, folderPath]);
 
   const otherOptions = useMemo(
     () => [
@@ -157,7 +106,9 @@ export default function MusicFolderInfoPage() {
 
   return (
     <MainContainer
-      className="appear-from-bottom h-full! pb-0!"
+      ref={pageRef}
+      style={rowsReady ? undefined : { opacity: 0 }}
+      className="h-full! min-h-0 overflow-hidden pb-0!"
       focusable
       onKeyDown={(e) => {
         if (e.ctrlKey && e.key === 'a') {
@@ -257,28 +208,23 @@ export default function MusicFolderInfoPage() {
             </div>
           )}
         </div>
-        <div className="songs-container h-full flex-1 pb-2">
-          {folderSongs && folderSongs.length > 0 && (
-            <VirtualizedList
-              restoreScroll
-              data={folderSongs}
-              fixedItemHeight={60}
-              itemContent={(index, song) => {
-                if (song)
-                  return (
-                    <Song
-                      key={index}
-                      index={index}
-                      isIndexingSongs={preferences.isSongIndexingEnabled}
-                      onPlayClick={handleSongPlayBtnClick}
-                      selectAllHandler={selectAllHandler}
-                      {...song}
-                    />
-                  );
-                return <div>Bad Index</div>;
-              }}
-            />
-          )}
+        <div className="songs-container flex min-h-0 flex-1 pb-2">
+          <DetailSongRows
+            path={scrollPath}
+            data={folderSongs}
+            header={null}
+            onReady={setRowsReady}
+            className="folder-song-scroller"
+            renderSong={(index, song) => (
+              <Song
+                index={index}
+                isIndexingSongs={preferences.isSongIndexingEnabled}
+                onPlayClick={handleSongPlayBtnClick}
+                selectAllHandler={selectAllHandler}
+                {...song}
+              />
+            )}
+          />
         </div>
       </>
     </MainContainer>

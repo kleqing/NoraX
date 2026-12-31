@@ -16,7 +16,7 @@ import { store } from '@renderer/store/store';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const artistsRouteApi = getRouteApi('/main-player/artists/');
@@ -62,6 +62,11 @@ export function ArtistsPage() {
       setArtistsPageFilteringState(filteringOrder);
     }
   }, [filteringOrder, artistsPageFilteringState, setArtistsPageFilteringState]);
+
+  const cards = useMemo(
+    () => artistsData.map((item) => ({ ...item, songIds: item.songs.map((song) => song.songId) })),
+    [artistsData]
+  );
 
   const selectAllHandler = useSelectAllHandler(artistsData, 'artist', 'artistId');
 
@@ -143,7 +148,7 @@ export function ArtistsPage() {
         >
           {artistsData && artistsData.length > 0 && (
             <ArtistRows
-              data={artistsData}
+              data={cards}
               cardWidth={MIN_ITEM_WIDTH}
               rowHeight={MIN_ITEM_HEIGHT}
               renderCard={(index, artist) => {
@@ -152,7 +157,6 @@ export function ArtistsPage() {
                     index={index}
                     key={artist.artistId}
                     className="mb-4"
-                    songIds={artist.songs.map((song) => song.songId)}
                     selectAllHandler={selectAllHandler}
                     appearFromBottom={false}
                     {...artist}

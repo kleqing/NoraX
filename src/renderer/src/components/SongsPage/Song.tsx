@@ -7,6 +7,7 @@ import {
   type ForwardedRef,
   forwardRef,
   lazy,
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -62,15 +63,36 @@ interface SongProp {
 }
 
 const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => {
-  const currentSongData = useSelector(store, (state) => state.currentSongData);
-  const isCurrentSongPlaying = useSelector(store, (state) => state.player.isCurrentSongPlaying);
+  const isCurrentSong = useSelector(
+    store,
+    (state) => state.currentSongData.songId === props.songId
+  );
+  const isSongPlaying = useSelector(
+    store,
+    (state) => state.currentSongData.songId === props.songId && state.player.isCurrentSongPlaying
+  );
+  const currentReaction = useSelector(store, (state) =>
+    state.currentSongData.songId === props.songId ? state.currentSongData.reaction : undefined
+  );
   const { preferences } = useUiPreferences();
-  const bodyBackgroundImage = useSelector(store, (state) => state.bodyBackgroundImage);
+  const bodyBackgroundImage = useSelector(store, (state) => Boolean(state.bodyBackgroundImage));
   const isMultipleSelectionEnabled = useSelector(
     store,
     (state) => state.multipleSelectionsData.isEnabled
   );
-  const multipleSelectionsData = useSelector(store, (state) => state.multipleSelectionsData);
+  const isSongSelectionEnabled = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'songs'
+  );
+  const isAMultipleSelection = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'songs' &&
+      state.multipleSelectionsData.multipleSelections.includes(props.songId)
+  );
 
   const {
     playSong,
@@ -111,28 +133,20 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
   } = props;
 
   const [reaction, setReaction] = useState<SongReaction>(props.reaction);
-  const [isSongPlaying, setIsSongPlaying] = useState(false);
   const clickTimeoutRef = useRef<NodeJS.Timeout>(undefined);
 
   const isAFavorite = reaction === 'liked';
   const isDisliked = reaction === 'disliked';
 
   useEffect(() => {
-    setIsSongPlaying(() => currentSongData?.songId === songId && isCurrentSongPlaying);
-  }, [currentSongData?.songId, isCurrentSongPlaying, songId]);
-
-  useEffect(() => {
-    setReaction(() => {
-      if (currentSongData?.songId === songId) return currentSongData.reaction;
-      return props.reaction;
-    });
-  }, [currentSongData?.songId, currentSongData?.reaction, songId, props.reaction]);
+    setReaction(currentReaction ?? props.reaction);
+  }, [currentReaction, props.reaction]);
 
   const handlePlayBtnClick = useCallback(() => {
-    if (currentSongData.songId === songId) return toggleSongPlayback();
+    if (isCurrentSong) return toggleSongPlayback();
     if (onPlayClick) return onPlayClick(songId);
     return playSong(songId);
-  }, [currentSongData.songId, onPlayClick, playSong, songId, toggleSongPlayback]);
+  }, [isCurrentSong, onPlayClick, playSong, songId, toggleSongPlayback]);
 
   const handlePlayFromStart = useCallback(() => {
     if (onPlayClick) return onPlayClick(songId);
@@ -157,14 +171,13 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
           setReaction(nextReactionForSong);
         }
 
-        if (currentSongData.songId) {
-          const currentNextReaction: SongReaction | undefined = res.liked.includes(
-            currentSongData.songId
-          )
+        const currentSongId = store.state.currentSongData.songId;
+        if (currentSongId) {
+          const currentNextReaction: SongReaction | undefined = res.liked.includes(currentSongId)
             ? 'liked'
-            : res.disliked.includes(currentSongData.songId)
+            : res.disliked.includes(currentSongId)
               ? 'disliked'
-              : res.neutral.includes(currentSongData.songId)
+              : res.neutral.includes(currentSongId)
                 ? 'neutral'
                 : undefined;
 
@@ -189,7 +202,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
         ]);
       }
     },
-    [addNewNotifications, currentSongData.songId, setCurrentSongReaction, songId, t]
+    [addNewNotifications, setCurrentSongReaction, songId, t]
   );
 
   const {
@@ -223,20 +236,6 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
     };
   }, [duration]);
 
-  const isAMultipleSelection = useMemo(() => {
-    if (!multipleSelectionsData.isEnabled) return false;
-    if (multipleSelectionsData.selectionType !== 'songs') return false;
-    if (multipleSelectionsData.multipleSelections.length <= 0) return false;
-    if (multipleSelectionsData.multipleSelections.some((selectionId) => selectionId === songId))
-      return true;
-    return false;
-  }, [
-    multipleSelectionsData.isEnabled,
-    multipleSelectionsData.selectionType,
-    multipleSelectionsData.multipleSelections,
-    songId
-  ]);
-
   const songArtists = useMemo(() => {
     if (Array.isArray(artists) && artists.length > 0) {
       return artists
@@ -247,8 +246,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
               artistId={artist.artistId}
               name={artist.name}
               className={`${
-                (currentSongData.songId === songId || isAMultipleSelection) &&
-                'dark:text-font-color-black!'
+                (isCurrentSong || isAMultipleSelection) && 'dark:text-font-color-black!'
               }`}
             />
           ];
@@ -266,14 +264,16 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
     }
     return <span className="text-xs font-normal">{t('common.unknownArtist')}</span>;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [artists, currentSongData.songId, isAMultipleSelection, songId]);
+  }, [artists, isCurrentSong, isAMultipleSelection]);
 
   const goToSongInfoPage = useCallback(
     () => navigate({ to: '/main-player/songs/$songId', params: { songId: String(songId) } }),
     [navigate, songId]
   );
 
-  const contextMenuItems: ContextMenuItem[] = useMemo(() => {
+  // Build labels and action closures only when a menu is actually opened.
+  const getContextMenuItems = useCallback((): ContextMenuItem[] => {
+    const { multipleSelectionsData } = store.state;
     const isMultipleSelectionsEnabled =
       multipleSelectionsData.selectionType === 'songs' &&
       multipleSelectionsData.multipleSelections.length !== 1 &&
@@ -575,7 +575,6 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
 
     return items;
   }, [
-    multipleSelectionsData,
     isAMultipleSelection,
     additionalContextMenuItems,
     t,
@@ -603,10 +602,11 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
     preferences.doNotShowBlacklistSongConfirm
   ]);
 
-  const contextMenuItemData: ContextMenuAdditionalData =
-    isMultipleSelectionEnabled &&
-    multipleSelectionsData.selectionType === 'songs' &&
-    isAMultipleSelection
+  const getContextMenuItemData = (): ContextMenuAdditionalData => {
+    const { multipleSelectionsData } = store.state;
+    return isMultipleSelectionEnabled &&
+      multipleSelectionsData.selectionType === 'songs' &&
+      isAMultipleSelection
       ? {
           title: t('song.selectedSongCount', {
             count: multipleSelectionsData.multipleSelections.length
@@ -618,6 +618,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
           subTitle: artists?.map((artist) => artist.name).join(', ') ?? t('common.unknownArtist'),
           artworkPath: artworkPaths?.optimizedArtworkPath || DefaultSongCover
         };
+  };
 
   return (
     <div
@@ -626,7 +627,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
       {...provided?.draggableProps}
       {...provided?.dragHandleProps}
       className={`${songId} group relative mr-4 mb-2 flex h-13 w-[98%] overflow-hidden rounded-lg p-[0.2rem] px-2 -outline-offset-2 transition-[background,color,opacity] ease-in-out focus-visible:outline! ${
-        currentSongData.songId === songId || isAMultipleSelection
+        isCurrentSong || isAMultipleSelection
           ? bodyBackgroundImage
             ? `bg-background-color-3/70 text-font-color-black dark:bg-dark-background-color-3/70 shadow-lg backdrop-blur-md`
             : 'bg-background-color-3 text-font-color-black dark:bg-dark-background-color-3 shadow-lg'
@@ -641,14 +642,20 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        updateContextMenuData(true, contextMenuItems, e.pageX, e.pageY, contextMenuItemData);
+        updateContextMenuData(
+          true,
+          getContextMenuItems(),
+          e.pageX,
+          e.pageY,
+          getContextMenuItemData()
+        );
       }}
       onClick={(e) => {
         e.preventDefault();
         if (e.getModifierState('Shift') === true && selectAllHandler) selectAllHandler(songId);
         else if (e.getModifierState('Control') === true && !isMultipleSelectionEnabled)
           toggleMultipleSelections(!isAMultipleSelection, 'songs', [songId]);
-        else if (isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'songs')
+        else if (isSongSelectionEnabled)
           updateMultipleSelections(songId, 'songs', isAMultipleSelection ? 'remove' : 'add');
       }}
       onDoubleClick={() => {
@@ -662,7 +669,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
           !isIndexingSongs && 'w-[clamp(4rem,10%,6rem)]!'
         }`}
       >
-        {isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'songs' ? (
+        {isSongSelectionEnabled ? (
           <div className="bg-background-color-1 text-font-color-highlight dark:bg-dark-background-color-1 dark:text-dark-background-color-3 relative mx-1 flex h-fit items-center rounded-lg p-1">
             <MultipleSelectionCheckbox id={songId} selectionType="songs" />
           </div>
@@ -681,7 +688,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
           >
             <span
               className={`material-icons-round text-font-color-black dark:text-font-color-white mx-2 text-2xl ${
-                currentSongData.songId === songId && 'dark:text-font-color-black!'
+                isCurrentSong && 'dark:text-font-color-black!'
               } `}
             >
               block
@@ -715,7 +722,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
             <Button
               className="m-0! rounded-none! border-0! bg-transparent p-0! outline-offset-1 transition-colors! hover:bg-transparent focus-visible:outline! dark:bg-transparent dark:hover:bg-transparent"
               iconClassName={`text-3xl! text-font-color-white/0 leading-none! ${
-                currentSongData.songId === songId && 'text-font-color-white/100'
+                isCurrentSong && 'text-font-color-white/100'
               } group-focus-within:text-font-color-white/100 group-hover:text-font-color-white/100 ${
                 isSongPlaying && 'text-font-color-white/75!'
               }`}
@@ -736,8 +743,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
       </div>
       <div
         className={`song-info-container text-font-color-black dark:text-font-color-white grid grow grid-cols-[35%_2fr_1fr_minmax(4rem,5rem)_minmax(4.5rem,6.5rem)] items-center gap-3 sm:grid-cols-[45%_1fr_minmax(4.5rem,6rem)] sm:gap-2 lg:grid-cols-[40%_1fr_minmax(4rem,5rem)_minmax(4.5rem,6.5rem)] lg:gap-0! ${
-          (currentSongData.songId === songId || isAMultipleSelection) &&
-          'dark:text-font-color-black!'
+          (isCurrentSong || isAMultipleSelection) && 'dark:text-font-color-black!'
         }`}
       >
         <NavLink
@@ -781,7 +787,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
                 ? 'material-icons-round'
                 : 'material-icons-round-outlined'
             } leading-none! text-xl! font-light! md:hidden ${
-              currentSongData.songId === songId || isAMultipleSelection
+              isCurrentSong || isAMultipleSelection
                 ? 'text-font-color-black! dark:text-font-color-black!'
                 : 'text-font-color-highlight! dark:text-dark-background-color-3!'
             }`}
@@ -810,4 +816,6 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
 });
 
 Song.displayName = 'Song';
-export default Song;
+// Scrolling moves the window one row at a time. Preserve overlapping rows when
+// their data and callbacks are unchanged instead of rerunning every row's hooks.
+export default memo(Song);

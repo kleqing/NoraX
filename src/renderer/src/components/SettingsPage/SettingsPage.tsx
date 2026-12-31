@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import MainContainer from '../MainContainer';
@@ -17,36 +17,33 @@ import PreferencesSettings from './Settings/PreferencesSettings';
 import RecommendationSettings from './Settings/RecommendationSettings';
 import StartupSettings from './Settings/StartupSettings';
 import StorageSettings from './Settings/StorageSettings';
-
-// Mount distant sections on demand so opening Settings does not start every query.
-function DeferredSettingsSection({ children }: { children: ReactNode }) {
-  const placeholder = useRef<HTMLLIElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    if (visible || !placeholder.current) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '250px' }
-    );
-    observer.observe(placeholder.current);
-    return () => observer.disconnect();
-  }, [visible]);
-  return visible ? (
-    children
-  ) : (
-    <li ref={placeholder} className="mb-16 min-h-40" aria-hidden="true" />
-  );
-}
+import SettingsSection from './SettingsSection';
 
 const SettingsPage = () => {
   const { t } = useTranslation();
+  const pageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    if (
+      !page ||
+      page.closest('.reduced-motion') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const animation = page.animate(
+      [
+        { opacity: 0, transform: 'translateY(2rem)' },
+        { opacity: 1, transform: 'none' }
+      ],
+      { duration: 250, easing: 'ease', fill: 'none' }
+    );
+    return () => animation.cancel();
+  }, []);
   return (
-    <MainContainer className="main-container settings-container appear-from-bottom text-font-color-black dark:text-font-color-white mb-0! h-fit! [scrollbar-gutter:stable] pr-8 pb-8">
+    <MainContainer
+      ref={pageRef}
+      className="main-container settings-container text-font-color-black dark:text-font-color-white mb-0! h-fit! [scrollbar-gutter:stable] pr-8 pb-8"
+    >
       <>
         <div className="title-container text-font-color-highlight dark:text-dark-font-color-highlight mt-1 mb-4 flex items-center justify-between text-3xl font-medium">
           {t('settingsPage.settings')}
@@ -60,69 +57,69 @@ const SettingsPage = () => {
           <LanguageSettings />
 
           {/* ? AUDIO PLAYBACK SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="audioplayback">
             <AudioPlaybackSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* ? RECOMMENDATION SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="recommendation">
             <RecommendationSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* ? ACCOUNTS SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="accounts">
             <AccountsSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* ? LYRICS SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="lyrics">
             <LyricsSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* ? EQUALIZER SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="equalizer">
             <EqualizerSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* DEFAULT PAGE SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="defaultpage">
             <DefaultPageSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* ? PREFERENCES SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="preferences">
             <PreferencesSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* ? ACCESSIBILITY SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="accessibility">
             <AccessibilitySettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* PERFORMANCE SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="performance">
             <PerformanceSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* STARTUP SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="startup">
             <StartupSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* STORAGE SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="storage">
             <StorageSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* ADVANCED SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="advanced">
             <AdvancedSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
 
           {/* ABOUT SETTINGS */}
-          <DeferredSettingsSection>
+          <SettingsSection section="about">
             <AboutSettings />
-          </DeferredSettingsSection>
+          </SettingsSection>
         </ul>
       </>
     </MainContainer>
