@@ -1,3 +1,4 @@
+import { useDetailPageToggle } from '@renderer/hooks/useDetailPageScroll';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
 import { useSelector } from '@tanstack/react-store';
@@ -21,7 +22,7 @@ const FullScreenPlayer = () => {
   const currentSongData = useSelector(store, (state) => state.currentSongData);
   const { preferences } = useUiPreferences();
 
-  const [isLyricsVisible, setIsLyricsVisible] = useState(false);
+  const [isLyricsVisible, setIsLyricsVisible] = useDetailPageToggle('/fullscreen-player', 'lyrics');
   const [isLyricsAvailable, setIsLyricsAvailable] = useState(false);
   const [songPos, setSongPos] = useState(0);
 

@@ -224,6 +224,31 @@ html {
   display: none;
 }
 
+.song-info-viewport {
+  animation: songInfoEnter var(--transition-duration-0_25s) ease both;
+}
+
+@keyframes songInfoEnter {
+  from {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .song-info-viewport {
+    animation: none;
+  }
+}
+
+.reduced-motion .song-info-viewport {
+  animation: none;
+}
+
 /* ? HIDE SCROLLBARS PREFERENCE STYLES */
 html.hide-scrollbars {
   /* Keep wheel/keyboard scrolling on the native fast path instead of CSS-driven
@@ -531,6 +556,26 @@ input[type='checkbox']:checked ~ .checkmark .icon {
 }
 
 /* ? / / / /  KEYFRAMES / / / / / / / */
+.playlist-detail-enter {
+  animation: playlistDetailEnter var(--transition-duration-0_25s) ease-out both;
+}
+
+@keyframes playlistDetailEnter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playlist-detail-enter {
+    animation: none;
+  }
+}
+
 .appear-from-bottom {
   opacity: 0;
   transform: translateY(2rem);

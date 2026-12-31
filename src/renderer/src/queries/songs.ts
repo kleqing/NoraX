@@ -83,6 +83,6 @@ export const songQuery = createQueryKeys('songs', {
   },
   fetchSimilarTracks: (data: { songId: number }) => ({
     queryKey: ['similarTracks', data.songId],
-    queryFn: () => window.api.listenBrainz.getSimilarTracks(data.songId)
+    queryFn: async () => (await window.api.listenBrainz.getSimilarTracks(data.songId)) ?? null
   })
 });

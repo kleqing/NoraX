@@ -6,6 +6,7 @@ import LyricsEditingPageDurationCounter from '@renderer/components/LyricsEditing
 import MainContainer from '@renderer/components/MainContainer';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import { getPlayer } from '@renderer/hooks/useAudioPlayer';
+import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
 import { useLyricsEditorSettings, useUiPreferences } from '@renderer/hooks/useSettings';
 import { routeStateStore } from '@renderer/store/routeStateStore';
 import { store } from '@renderer/store/store';
@@ -79,6 +80,12 @@ export default function LyricsEditingPage() {
   const [isFocused, setIsFocused] = useState(false);
   const [lyricsLines, setLyricsLines] = useState<ExtendedEditingLyricsLineData[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
+  const lyricsScrollerRef = useRef<HTMLDivElement>(null);
+  useDetailPageScroll(
+    `/main-player/lyrics/editor/${songId}`,
+    lyricsScrollerRef,
+    lyricsLines.length > 0
+  );
 
   const isTheEditingSongTheCurrSong = useMemo(
     () => currentSongData.songId === songId,
@@ -397,6 +404,7 @@ export default function LyricsEditingPage() {
         </div>
       </div>
       <div
+        ref={lyricsScrollerRef}
         className={`lyrics-container flex h-full [scrollbar-gutter:stable] flex-col items-center overflow-auto py-10 pr-6 transition-[background,opacity] ${
           !isTheEditingSongTheCurrSong && 'opacity-10'
         }`}

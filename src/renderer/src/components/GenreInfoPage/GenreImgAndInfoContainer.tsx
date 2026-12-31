@@ -27,7 +27,7 @@ const GenreImgAndInfoContainer = (props: Props) => {
         <div className="genre-img-and-info-container text-font-color-black dark:text-font-color-white flex flex-row items-center pb-8">
           <Img
             src={genreData.artworkPaths.artworkPath}
-            className="mr-8 aspect-square max-w-[14rem] rounded-lg"
+            className="mr-8 aspect-square w-56 shrink-0 rounded-lg object-cover"
             loading="eager"
           />
           <div className="genre-info-container grow">

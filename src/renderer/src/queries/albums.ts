@@ -11,7 +11,13 @@ export const albumQuery = createQueryKeys('albums', {
     const { albumIds = [], sortType = 'aToZ', start = 0, end = 0 } = data;
 
     return {
-      queryKey: [`sortType=${sortType}`, `start=${start}`, `end=${end}`, `limit=${end - start}`],
+      queryKey: [
+        `sortType=${sortType}`,
+        `start=${start}`,
+        `end=${end}`,
+        `limit=${end - start}`,
+        ...(albumIds.length ? [`albumIds=${[...albumIds].sort((a, b) => a - b).join(',')}`] : [])
+      ],
       queryFn: () =>
         window.api.albumsData.getAlbumData(albumIds, sortType as AlbumSortTypes, start, end)
     };

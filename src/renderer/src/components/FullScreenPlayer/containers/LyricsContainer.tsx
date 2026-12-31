@@ -1,7 +1,9 @@
+import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
+import { useLyricsAutoScroll } from '@renderer/hooks/useLyricsAutoScroll';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
 import { useSelector } from '@tanstack/react-store';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import useActiveLyricLine from '../../../hooks/useActiveLyricLine';
@@ -24,8 +26,16 @@ const LyricsContainer = (props: Props) => {
   const { t } = useTranslation();
 
   const [lyrics, setLyrics] = useState<SongLyrics | null | undefined>(null);
-  useSkipLyricsLines(lyrics);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const activeLineIndex = useActiveLyricLine(lyrics?.lyrics?.parsedLyrics, lyrics?.lyrics?.offset);
+  useDetailPageScroll(
+    '/fullscreen-player',
+    scrollerRef,
+    isLyricsVisible && !!lyrics?.lyrics && (!lyrics.lyrics.isSynced || activeLineIndex !== -2),
+    `/fullscreen-player|lyrics|song=${currentSongData.songId}`
+  );
+  useSkipLyricsLines(lyrics);
+  const followActiveLine = useLyricsAutoScroll(currentSongData.songId, activeLineIndex);
 
   useEffect(() => {
     if (isLyricsVisible) {
@@ -87,6 +97,7 @@ const LyricsContainer = (props: Props) => {
           return (
             <LyricLine
               playerType="full"
+              isAutoScrolling={followActiveLine}
               key={index}
               index={index}
               isActive={activeLineIndex === index}
@@ -101,6 +112,7 @@ const LyricsContainer = (props: Props) => {
         const firstLine = (
           <LyricLine
             playerType="full"
+            isAutoScrolling={followActiveLine}
             key="..."
             index={-1}
             isActive={activeLineIndex === -1}
@@ -121,6 +133,7 @@ const LyricsContainer = (props: Props) => {
           return (
             <LyricLine
               playerType="full"
+              isAutoScrolling={followActiveLine}
               key={index}
               index={index}
               lyric={line.originalText}
@@ -132,7 +145,7 @@ const LyricsContainer = (props: Props) => {
       }
     }
     return [];
-  }, [activeLineIndex, lyrics]);
+  }, [activeLineIndex, followActiveLine, lyrics]);
 
   const lyricsSource = useMemo(() => {
     if (lyrics && lyrics?.lyrics) {
@@ -156,6 +169,7 @@ const LyricsContainer = (props: Props) => {
         !isCurrentSongPlaying ? 'blur-xs brightness-50' : ''
       }`}
       id="miniPlayerLyricsContainer"
+      ref={scrollerRef}
     >
       {isLyricsVisible && lyricsComponents.length > 0 && lyrics && lyrics.lyrics.isSynced && (
         <>

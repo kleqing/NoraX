@@ -15,6 +15,7 @@ type Props<T extends object> = {
   useWindowScroll?: boolean;
   style?: CSSProperties;
   onChange?: (range: ListRange) => void;
+  onTotalListHeightChanged?: (height: number) => void;
   onDebouncedScroll?: (range: ListRange) => void;
 };
 
@@ -135,6 +136,7 @@ const List = <T extends object>(props: Props<T>, ref) => {
     useWindowScroll = false,
     style,
     onChange,
+    onTotalListHeightChanged,
     onDebouncedScroll
   } = props;
   const { scrollerRef: restoredScrollerRef } = useVirtualPageScrollRef(restoreScroll, scrollerRef);
@@ -163,6 +165,7 @@ const List = <T extends object>(props: Props<T>, ref) => {
       overscan={25}
       useWindowScroll={useWindowScroll}
       fixedItemHeight={fixedItemHeight}
+      totalListHeightChanged={onTotalListHeightChanged}
       components={{
         // ScrollSeekPlaceholder,
         ...components

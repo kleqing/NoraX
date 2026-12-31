@@ -1,10 +1,10 @@
 import { SpecialPlaylists } from '@common/playlists.enum';
 import MainContainer from '@renderer/components/MainContainer';
 import PlaylistInfoAndImgContainer from '@renderer/components/PlaylistsInfoPage/PlaylistInfoAndImgContainer';
+import PlaylistSongRows from '@renderer/components/PlaylistsInfoPage/PlaylistSongRows';
 import Song from '@renderer/components/SongsPage/Song';
 import { songFilterOptions, songSortOptions } from '@renderer/components/SongsPage/SongOptions';
 import TitleContainer from '@renderer/components/TitleContainer';
-import VirtualizedList from '@renderer/components/VirtualizedList';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useFilteringState, useSortingState, useUiPreferences } from '@renderer/hooks/useSettings';
@@ -12,10 +12,10 @@ import { playlistQuery } from '@renderer/queries/playlists';
 import { songQuery } from '@renderer/queries/songs';
 import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { lazy, useCallback, useContext, useEffect } from 'react';
+import { lazy, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const routeApi = getRouteApi('/main-player/playlists/$playlistId');
@@ -57,6 +57,35 @@ export default function PlaylistInfoPage() {
   const { sortingOrder = playlistSortingState, filteringOrder = playlistFilteringState } =
     routeApi.useSearch();
   const navigate = useNavigate({ from: '/main-player/playlists/$playlistId' });
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [rowsReady, setRowsReady] = useState(false);
+
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    if (!page || !rowsReady || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    // Reveal the restored viewport and scrollbar together, after layout settles.
+    page.style.opacity = '0';
+    page.style.transform = 'translateY(2rem)';
+    let animation: Animation | undefined;
+    const frame = requestAnimationFrame(() => {
+      animation = page.animate(
+        [
+          { opacity: 0, transform: 'translateY(2rem)' },
+          { opacity: 1, transform: 'translateY(0)' }
+        ],
+        { duration: 250, easing: 'ease' }
+      );
+      page.style.removeProperty('opacity');
+      page.style.removeProperty('transform');
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      animation?.cancel();
+      page.style.removeProperty('opacity');
+      page.style.removeProperty('transform');
+    };
+  }, [rowsReady]);
 
   useEffect(() => {
     if (sortingOrder !== playlistSortingState) {
@@ -74,13 +103,13 @@ export default function PlaylistInfoPage() {
     ...playlistQuery.single({ playlistId: playlistId }),
     select: (data) => data.data[0]
   });
-  const { data: playlistSongs = [] } = useQuery({
+  const { data: playlistSongs } = useSuspenseQuery({
     ...songQuery.allSongInfo({
       songIds: playlistData.songs,
       sortType: sortingOrder,
       filterType: filteringOrder
     }),
-    enabled: Array.isArray(playlistData.songs)
+    select: (songs) => songs ?? []
   });
 
   const selectAllHandler = useSelectAllHandler(playlistSongs, 'songs', 'songId');
@@ -162,7 +191,9 @@ export default function PlaylistInfoPage() {
 
   return (
     <MainContainer
-      className="main-container playlist-info-page-container h-full! px-8 pr-0! pb-0!"
+      ref={pageRef}
+      style={rowsReady ? undefined : { opacity: 0 }}
+      className="main-container playlist-info-page-container h-full! min-h-0 overflow-hidden px-8 pr-0! pb-0!"
       focusable
       onKeyDown={(e) => {
         if (e.ctrlKey && e.key === 'a') {
@@ -225,16 +256,12 @@ export default function PlaylistInfoPage() {
           }
         ]}
       />
-      <VirtualizedList
-        restoreScroll
+      <PlaylistSongRows
+        path={`/main-player/playlists/${playlistId}`}
         data={playlistSongs}
-        fixedItemHeight={60}
-        components={{
-          Header: () => (
-            <PlaylistInfoAndImgContainer playlist={playlistData} songs={playlistSongs} />
-          )
-        }}
-        itemContent={(index, item) => {
+        onReady={setRowsReady}
+        header={<PlaylistInfoAndImgContainer playlist={playlistData} songs={playlistSongs} />}
+        renderSong={(index, item) => {
           return (
             <Song
               key={index}
@@ -271,13 +298,14 @@ export default function PlaylistInfoPage() {
             />
           );
         }}
-      />
-      {playlistSongs.length === 0 && (
-        <div className="no-songs-container appear-from-bottom text-font-color-black dark:text-font-color-white relative flex h-full grow flex-col items-center justify-center text-center text-lg font-light opacity-80!">
-          <span className="material-icons-round-outlined mb-4 text-5xl">brightness_empty</span>
-          {t('playlist.empty')}
-        </div>
-      )}
+      >
+        {playlistSongs.length === 0 && (
+          <div className="no-songs-container text-font-color-black dark:text-font-color-white relative flex min-h-60 flex-col items-center justify-center text-center text-lg font-light opacity-80!">
+            <span className="material-icons-round-outlined mb-4 text-5xl">brightness_empty</span>
+            {t('playlist.empty')}
+          </div>
+        )}
+      </PlaylistSongRows>
     </MainContainer>
   );
 }

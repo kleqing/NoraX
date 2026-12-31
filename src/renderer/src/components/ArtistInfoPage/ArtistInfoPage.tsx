@@ -1,4 +1,5 @@
 import { Album } from '@renderer/components/AlbumsPage/Album';
+import ArtistSongRows from '@renderer/components/ArtistInfoPage/ArtistSongRows';
 import DuplicateArtistsSuggestion from '@renderer/components/ArtistInfoPage/DuplicateArtistsSuggestion';
 import SeparateArtistsSuggestion from '@renderer/components/ArtistInfoPage/SeparateArtistsSuggestion';
 import SimilarArtistsContainer from '@renderer/components/ArtistInfoPage/SimilarArtistsContainer';
@@ -10,6 +11,8 @@ import Song from '@renderer/components/SongsPage/Song';
 import { songSortOptions } from '@renderer/components/SongsPage/SongOptions';
 import TitleContainer from '@renderer/components/TitleContainer';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
+import { useDetailPageScroll, useDetailPageToggle } from '@renderer/hooks/useDetailPageScroll';
+import usePageEntrance from '@renderer/hooks/usePageEntrance';
 import useResizeObserver from '@renderer/hooks/useResizeObserver';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useSortingState, useUiPreferences } from '@renderer/hooks/useSettings';
@@ -29,6 +32,11 @@ import { useTranslation } from 'react-i18next';
 const artistInfoRouteApi = getRouteApi('/main-player/artists/$artistId');
 
 export function ArtistInfoPage() {
+  const {
+    initialSongs,
+    initialAlbums,
+    sortingOrder: initialSortingOrder
+  } = artistInfoRouteApi.useLoaderData();
   const { artistId } = artistInfoRouteApi.useParams({
     select: (params) => ({ artistId: Number(params.artistId) })
   });
@@ -49,8 +57,14 @@ export function ArtistInfoPage() {
     ...artistQuery.single({ artistId }),
     select: (data) => data.data[0] ?? undefined
   });
-  const [isAllAlbumsVisible, setIsAllAlbumsVisible] = useState(false);
-  const [isAllSongsVisible, setIsAllSongsVisible] = useState(false);
+  const [isAllAlbumsVisible, setIsAllAlbumsVisible] = useDetailPageToggle(
+    `/main-player/artists/${artistId}`,
+    'albums'
+  );
+  const [isAllSongsVisible, setIsAllSongsVisible] = useDetailPageToggle(
+    `/main-player/artists/${artistId}`,
+    'songs'
+  );
   const [artistDetailSortingState, setArtistDetailSortingState] = useSortingState(
     'artistDetailPage',
     'aToZ',
@@ -65,13 +79,17 @@ export function ArtistInfoPage() {
     }
   }, [sortingOrder, artistDetailSortingState, setArtistDetailSortingState]);
 
-  const songsContainerRef = useRef(null);
+  const songsContainerRef = useRef<HTMLDivElement>(null);
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
+  const attachScroller = useCallback((element: HTMLDivElement | null) => {
+    songsContainerRef.current = element;
+    setScrollElement(element);
+  }, []);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [rowsReady, setRowsReady] = useState(false);
   const { width } = useResizeObserver(songsContainerRef);
 
-  const CONTAINER_PADDING = 30;
-  const relevantWidth = useMemo(() => width - CONTAINER_PADDING, [width]);
-
-  const noOfVisibleAlbums = useMemo(() => Math.floor(relevantWidth / 250) || 4, [relevantWidth]);
+  const noOfVisibleAlbums = width > 0 ? Math.max(1, Math.floor((width - 30) / 250)) : 4;
 
   const { data: onlineArtistInfo, isFetching: isFetchingOnlineArtistInfo } = useQuery({
     ...artistQuery.fetchOnlineInfo({ artistId }),
@@ -81,20 +99,37 @@ export function ArtistInfoPage() {
   const isSearchingArtistArtwork =
     isFetchingOnlineArtistInfo && !artistData?.onlineArtworkPaths?.picture_medium;
 
-  const { data: songs = [] } = useQuery({
+  const { data: songs = [], isPending: songsPending } = useQuery({
     ...songQuery.allSongInfo({
       songIds: artistData.songs.map((song) => song.songId) || [],
       sortType: sortingOrder,
       filterType: 'notSelected'
     }),
-    enabled: !!artistData?.songs && artistData.songs.length > 0
+    enabled: !!artistData?.songs && artistData.songs.length > 0,
+    initialData: sortingOrder === initialSortingOrder ? initialSongs : undefined,
+    refetchOnMount: false
   });
 
-  const { data: albums = [] } = useQuery({
+  const { data: albums = [], isPending: albumsPending } = useQuery({
     ...albumQuery.all({ albumIds: artistData.albums?.map((album) => album.albumId) || [] }),
     enabled: !!artistData?.albums && artistData.albums.length > 0,
-    select: (data) => data.data
+    initialData: initialAlbums,
+    refetchOnMount: false,
+    select: (data) => (artistData.albums?.length ? data.data : [])
   });
+
+  const layoutReady =
+    width > 0 &&
+    (!artistData.songs.length || !songsPending) &&
+    (!artistData.albums?.length || !albumsPending) &&
+    (!songs.length || rowsReady);
+  const scrollRestored = useDetailPageScroll(
+    `/main-player/artists/${artistId}`,
+    songsContainerRef,
+    layoutReady
+  );
+  const pageReady = layoutReady && scrollRestored;
+  usePageEntrance(pageRef, pageReady);
 
   const { mutate: toggleLike } = useMutation({
     mutationFn: () =>
@@ -137,6 +172,10 @@ export function ArtistInfoPage() {
   );
 
   const selectAllHandlerForSongs = useSelectAllHandler(songs, 'songs', 'songId');
+  const visibleSongs = useMemo(
+    () => (isAllSongsVisible ? songs : songs.slice(0, 5)),
+    [isAllSongsVisible, songs]
+  );
 
   const handleSongPlayBtnClick = useCallback(
     (currSongId: number) => {
@@ -147,319 +186,322 @@ export function ArtistInfoPage() {
     [artistData?.artistId, createQueue, playSong, songs]
   );
 
-  const songComponenets = useMemo(
-    () =>
-      songs
-        .filter((_, i) => (isAllSongsVisible ? true : i < 5))
-        .map((song, index) => {
-          return (
-            <Song
-              key={song.songId}
-              index={index}
-              isIndexingSongs={preferences?.isSongIndexingEnabled}
-              title={song.title}
-              artists={song.artists}
-              album={song.album}
-              duration={song.duration}
-              songId={song.songId}
-              artworkPaths={song.artworkPaths}
-              path={song.path}
-              reaction={song.reaction}
-              year={song.year}
-              isBlacklisted={song.isBlacklisted}
-              selectAllHandler={selectAllHandlerForSongs}
-              onPlayClick={handleSongPlayBtnClick}
-            />
-          );
-        }),
-    [
-      handleSongPlayBtnClick,
-      isAllSongsVisible,
-      preferences?.isSongIndexingEnabled,
-      selectAllHandlerForSongs,
-      songs
-    ]
+  const renderSong = useCallback(
+    (index: number, song: SongData) => (
+      <Song
+        key={song.songId}
+        index={index}
+        isIndexingSongs={preferences?.isSongIndexingEnabled}
+        title={song.title}
+        artists={song.artists}
+        album={song.album}
+        duration={song.duration}
+        songId={song.songId}
+        artworkPaths={song.artworkPaths}
+        path={song.path}
+        reaction={song.reaction}
+        year={song.year}
+        isBlacklisted={song.isBlacklisted}
+        selectAllHandler={selectAllHandlerForSongs}
+        onPlayClick={handleSongPlayBtnClick}
+      />
+    ),
+    [handleSongPlayBtnClick, preferences?.isSongIndexingEnabled, selectAllHandlerForSongs]
   );
 
   return (
-    <MainContainer
-      className="artist-info-page-container appear-from-bottom relative [scrollbar-gutter:stable] overflow-y-auto rounded-tl-lg pt-8 pr-2 pb-2 pl-2"
-      ref={songsContainerRef}
+    <div
+      key={artistId}
+      data-artist-id={artistId}
+      ref={pageRef}
+      style={pageReady ? undefined : { opacity: 0 }}
+      className="h-full min-h-0 w-full overflow-hidden"
     >
-      <div className="artist-img-and-info-container relative mb-12 flex flex-row items-center pl-8 *:z-10">
-        <div className="artist-img-container relative mr-10 flex max-h-60 items-center justify-center lg:hidden">
-          <Img
-            src={artistData?.onlineArtworkPaths?.picture_medium}
-            fallbackSrc={artistData?.artworkPaths?.artworkPath}
-            className="aspect-square! h-60 w-60 rounded-full object-cover"
-            loading="eager"
-            alt="Artist Cover Image"
-            onContextMenu={(e) =>
-              (artistData?.onlineArtworkPaths?.picture_xl ||
-                artistData?.onlineArtworkPaths?.picture_medium) &&
-              updateContextMenuData(
-                true,
-                [
-                  {
-                    label: t('common.saveArtwork'),
-                    class: 'save',
-                    iconName: 'image',
-                    iconClassName: 'material-icons-round-outlined',
-                    handlerFunction: () => {
-                      const artworkPath =
-                        artistData?.onlineArtworkPaths?.picture_xl ||
-                        artistData?.onlineArtworkPaths?.picture_medium;
+      <MainContainer
+        className="artist-info-page-container relative h-full! min-h-0 [scrollbar-gutter:stable] overflow-y-auto rounded-tl-lg pt-8 pr-2 pb-2 pl-2 [overflow-anchor:none]"
+        ref={attachScroller}
+      >
+        <div className="artist-img-and-info-container relative mb-12 flex flex-row items-center pl-8 *:z-10">
+          <div className="artist-img-container relative mr-10 flex max-h-60 items-center justify-center lg:hidden">
+            <Img
+              src={artistData?.onlineArtworkPaths?.picture_medium}
+              fallbackSrc={artistData?.artworkPaths?.artworkPath}
+              className="aspect-square! h-60 w-60 rounded-full object-cover"
+              loading="eager"
+              alt="Artist Cover Image"
+              onContextMenu={(e) =>
+                (artistData?.onlineArtworkPaths?.picture_xl ||
+                  artistData?.onlineArtworkPaths?.picture_medium) &&
+                updateContextMenuData(
+                  true,
+                  [
+                    {
+                      label: t('common.saveArtwork'),
+                      class: 'save',
+                      iconName: 'image',
+                      iconClassName: 'material-icons-round-outlined',
+                      handlerFunction: () => {
+                        const artworkPath =
+                          artistData?.onlineArtworkPaths?.picture_xl ||
+                          artistData?.onlineArtworkPaths?.picture_medium;
 
-                      if (artworkPath)
-                        window.api.songUpdates.saveArtworkToSystem(artworkPath, artistData.name);
+                        if (artworkPath)
+                          window.api.songUpdates.saveArtworkToSystem(artworkPath, artistData.name);
+                      }
+                    }
+                  ],
+                  e.pageX,
+                  e.pageY
+                )
+              }
+            />
+            {isSearchingArtistArtwork && (
+              <div
+                className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/35 backdrop-blur-[1px]"
+                aria-label={t('artistInfoPage.searchingArtwork', 'Searching for artist artwork')}
+              >
+                <span className="animate-spin-ease h-7 w-7 rounded-full border-3 border-white/25 border-t-white/90" />
+              </div>
+            )}
+            <Button
+              className="bg-background-color-1 text-font-color-highlight hover:bg-background-color-1 dark:bg-dark-background-color-2 dark:hover:bg-dark-background-color-2 absolute -bottom-5 m-0! flex rounded-full border-0! p-3! shadow-xl -outline-offset-[6px] focus-visible:outline!"
+              tooltipLabel={t(
+                `artistInfoPage.${artistData?.isAFavorite ? `dislikeArtist` : `likeArtist`}`,
+                {
+                  name: artistData?.name
+                }
+              )}
+              iconName="favorite"
+              iconClassName={`text-4xl! leading-none! ${
+                artistData?.isAFavorite
+                  ? 'material-icons-round'
+                  : 'material-icons-round material-icons-round-outlined'
+              }`}
+              clickHandler={() => {
+                if (artistData) toggleLike();
+              }}
+            />
+          </div>
+          <div
+            className={`artist-info-container relative ${
+              bodyBackgroundImage
+                ? 'text-font-color-white'
+                : 'text-font-color-black dark:text-font-color-white'
+            } *:z-10`}
+          >
+            <div className="artist-name text-font-color-highlight dark:text-dark-font-color-highlight mb-2 text-5xl">
+              {artistData?.name || t('common.unknownArtist')}
+            </div>
+            {artistData?.songs && (
+              <div className="artist-no-of-songs">
+                {t('common.albumWithCount', {
+                  count: artistData?.albums?.length || 0
+                })}{' '}
+                &bull; {t('common.songWithCount', { count: artistData.songs.length })}
+              </div>
+            )}
+            {songs.length > 0 && (
+              <div className="artist-total-songs-duration">{artistSongsDuration}</div>
+            )}
+          </div>
+        </div>
+
+        {artistData && (
+          <>
+            <SeparateArtistsSuggestion name={artistData.name} artistId={artistData.artistId} />
+
+            <DuplicateArtistsSuggestion name={artistData.name} artistId={artistData.artistId} />
+          </>
+        )}
+
+        {albums && albums.length > 0 && (
+          <MainContainer
+            className="main-container albums-list-container relative *:z-10"
+            focusable
+            onKeyDown={(e) => {
+              if (e.ctrlKey && e.key === 'a') {
+                e.stopPropagation();
+                selectAllHandlerForAlbums();
+              }
+            }}
+          >
+            <>
+              <TitleContainer
+                key="appearsInAlbums"
+                title={t('artistInfoPage.appearsInAlbums')}
+                titleClassName="text-2xl! text-font-color-black dark:text-font-color-white"
+                className={`title-container ${
+                  bodyBackgroundImage
+                    ? 'text-font-color-white'
+                    : 'text-font-color-black dark:text-font-color-white'
+                } mt-1 mb-4 text-2xl`}
+                otherItems={[
+                  isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'album' ? (
+                    <p className="text-font-color-highlight dark:text-dark-font-color-highlight text-sm">
+                      {t('common.selectionWithCount', {
+                        count: multipleSelectionsData.multipleSelections.length
+                      })}
+                    </p>
+                  ) : (
+                    <p className="text-font-color-highlight dark:text-dark-font-color-highlight text-sm">
+                      {t('common.albumWithCount', { count: albums.length })}{' '}
+                      {albums.length > noOfVisibleAlbums &&
+                        !isAllAlbumsVisible &&
+                        `(${t('common.shownWithCount', {
+                          count: noOfVisibleAlbums || 0
+                        })})`}
+                    </p>
+                  )
+                ]}
+                buttons={[
+                  {
+                    label: t('common.showAll'),
+                    iconName: 'apps',
+                    className: 'show-all-btn text-sm font-normal',
+                    clickHandler: () => setIsAllAlbumsVisible(true),
+                    isVisible: albums.length > noOfVisibleAlbums && !isAllAlbumsVisible
+                  }
+                ]}
+              />
+              <div className="albums-container flex flex-wrap overflow-x-hidden">
+                {albumComponents}
+              </div>
+            </>
+          </MainContainer>
+        )}
+        {songs && songs.length > 0 && (
+          <MainContainer
+            className="main-container songs-list-container relative h-auto! max-h-none shrink-0 pb-4 *:z-10"
+            focusable
+            onKeyDown={(e) => {
+              if (e.ctrlKey && e.key === 'a') {
+                e.stopPropagation();
+                selectAllHandlerForSongs();
+              }
+            }}
+          >
+            <>
+              <TitleContainer
+                key="appearsInSongs"
+                title={t('artistInfoPage.appearsInSongs')}
+                titleClassName="text-2xl! text-font-color-black dark:text-font-color-white"
+                className={`title-container ${
+                  bodyBackgroundImage
+                    ? 'text-font-color-white'
+                    : 'text-font-color-black dark:text-font-color-white'
+                } mt-1 mb-4 pr-4 text-2xl`}
+                otherItems={[
+                  <p className="text-font-color-highlight dark:text-dark-font-color-highlight text-sm">
+                    {isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'songs'
+                      ? t('common.selectionWithCount', {
+                          count: multipleSelectionsData.multipleSelections.length
+                        })
+                      : `${t('common.songWithCount', { count: songs.length })} ${
+                          songs.length > 5 && !isAllSongsVisible
+                            ? `(${t('common.shownWithCount', { count: 5 })})`
+                            : ''
+                        }`}
+                  </p>
+                ]}
+                buttons={[
+                  {
+                    tooltipLabel: t('common.moreOptions'),
+                    className:
+                      'more-options-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0 bg-background-color-1/40! dark:bg-dark-background-color-1/40!',
+                    iconName: 'more_horiz',
+                    clickHandler: (e) => {
+                      e.stopPropagation();
+                      const button = e.currentTarget;
+                      const { x, y } = button.getBoundingClientRect();
+                      updateContextMenuData(
+                        true,
+                        [
+                          {
+                            label: t('common.shuffleAndPlay'),
+                            iconName: 'shuffle',
+                            handlerFunction: () =>
+                              createQueue(
+                                songs.filter(isSongPlayableInQueue).map((song) => song.songId),
+                                'songs',
+                                true,
+                                undefined,
+                                true
+                              )
+                          },
+                          {
+                            label: t('common.playAll'),
+                            iconName: 'play_arrow',
+                            handlerFunction: () =>
+                              createQueue(
+                                songs.filter(isSongPlayableInQueue).map((song) => song.songId),
+                                'songs',
+                                false,
+                                undefined,
+                                true
+                              )
+                          },
+                          {
+                            iconName: isMultipleSelectionEnabled ? 'remove_done' : 'checklist',
+                            handlerFunction: () =>
+                              toggleMultipleSelections(!isMultipleSelectionEnabled, 'songs'),
+                            label: t(
+                              `common.${isMultipleSelectionEnabled ? 'unselectAll' : 'select'}`
+                            )
+                          }
+                        ],
+                        x + 10,
+                        y + 50
+                      );
+                    }
+                  },
+                  {
+                    label: t('common.showAll'),
+                    iconName: 'apps',
+                    className:
+                      'show-all-btn text-sm font-normal bg-background-color-1/40! dark:bg-dark-background-color-1/40!',
+                    clickHandler: () => setIsAllSongsVisible(true),
+                    isVisible: songs.length > 5 && !isAllSongsVisible
+                  }
+                ]}
+                dropdowns={[
+                  {
+                    name: 'ArtistInfoPageSongsSortDropdown',
+                    value: sortingOrder,
+                    options: songSortOptions,
+                    onChange: (e) => {
+                      const order = e.currentTarget.value as SongSortTypes;
+                      navigate({ search: (prev) => ({ ...prev, sortingOrder: order }) });
                     }
                   }
-                ],
-                e.pageX,
-                e.pageY
-              )
-            }
+                ]}
+              />
+              <ArtistSongRows
+                path={`/main-player/artists/${artistId}`}
+                scroller={scrollElement}
+                data={visibleSongs}
+                renderSong={renderSong}
+                onReady={setRowsReady}
+              />
+            </>
+          </MainContainer>
+        )}
+
+        {onlineArtistInfo?.similarArtists && (
+          <SimilarArtistsContainer similarArtists={onlineArtistInfo.similarArtists} />
+        )}
+
+        {(onlineArtistInfo?.tags ||
+          onlineArtistInfo?.stats ||
+          onlineArtistInfo?.listenBrainzUrl ||
+          onlineArtistInfo?.musicBrainzUrl) && (
+          <OnlineTagsAndStats
+            tags={onlineArtistInfo.tags}
+            stats={onlineArtistInfo.stats}
+            listenBrainzUrl={onlineArtistInfo.listenBrainzUrl}
+            musicBrainzUrl={onlineArtistInfo.musicBrainzUrl}
           />
-          {isSearchingArtistArtwork && (
-            <div
-              className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/35 backdrop-blur-[1px]"
-              aria-label={t('artistInfoPage.searchingArtwork', 'Searching for artist artwork')}
-            >
-              <span className="animate-spin-ease h-7 w-7 rounded-full border-3 border-white/25 border-t-white/90" />
-            </div>
-          )}
-          <Button
-            className="bg-background-color-1 text-font-color-highlight hover:bg-background-color-1 dark:bg-dark-background-color-2 dark:hover:bg-dark-background-color-2 absolute -bottom-5 m-0! flex rounded-full border-0! p-3! shadow-xl -outline-offset-[6px] focus-visible:outline!"
-            tooltipLabel={t(
-              `artistInfoPage.${artistData?.isAFavorite ? `dislikeArtist` : `likeArtist`}`,
-              {
-                name: artistData?.name
-              }
-            )}
-            iconName="favorite"
-            iconClassName={`text-4xl! leading-none! ${
-              artistData?.isAFavorite
-                ? 'material-icons-round'
-                : 'material-icons-round material-icons-round-outlined'
-            }`}
-            clickHandler={() => {
-              if (artistData) toggleLike();
-            }}
-          />
-        </div>
-        <div
-          className={`artist-info-container relative ${
-            bodyBackgroundImage
-              ? 'text-font-color-white'
-              : 'text-font-color-black dark:text-font-color-white'
-          } *:z-10`}
-        >
-          <div className="artist-name text-font-color-highlight dark:text-dark-font-color-highlight mb-2 text-5xl">
-            {artistData?.name || t('common.unknownArtist')}
-          </div>
-          {artistData?.songs && (
-            <div className="artist-no-of-songs">
-              {t('common.albumWithCount', {
-                count: artistData?.albums?.length || 0
-              })}{' '}
-              &bull; {t('common.songWithCount', { count: artistData.songs.length })}
-            </div>
-          )}
-          {songs.length > 0 && (
-            <div className="artist-total-songs-duration">{artistSongsDuration}</div>
-          )}
-        </div>
-      </div>
-
-      {artistData && (
-        <>
-          <SeparateArtistsSuggestion name={artistData.name} artistId={artistData.artistId} />
-
-          <DuplicateArtistsSuggestion name={artistData.name} artistId={artistData.artistId} />
-        </>
-      )}
-
-      {albums && albums.length > 0 && (
-        <MainContainer
-          className="main-container albums-list-container relative *:z-10"
-          focusable
-          onKeyDown={(e) => {
-            if (e.ctrlKey && e.key === 'a') {
-              e.stopPropagation();
-              selectAllHandlerForAlbums();
-            }
-          }}
-        >
-          <>
-            <TitleContainer
-              key="appearsInAlbums"
-              title={t('artistInfoPage.appearsInAlbums')}
-              titleClassName="text-2xl! text-font-color-black dark:text-font-color-white"
-              className={`title-container ${
-                bodyBackgroundImage
-                  ? 'text-font-color-white'
-                  : 'text-font-color-black dark:text-font-color-white'
-              } mt-1 mb-4 text-2xl`}
-              otherItems={[
-                isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'album' ? (
-                  <p className="text-font-color-highlight dark:text-dark-font-color-highlight text-sm">
-                    {t('common.selectionWithCount', {
-                      count: multipleSelectionsData.multipleSelections.length
-                    })}
-                  </p>
-                ) : (
-                  <p className="text-font-color-highlight dark:text-dark-font-color-highlight text-sm">
-                    {t('common.albumWithCount', { count: albums.length })}{' '}
-                    {albums.length > noOfVisibleAlbums &&
-                      !isAllAlbumsVisible &&
-                      `(${t('common.shownWithCount', {
-                        count: noOfVisibleAlbums || 0
-                      })})`}
-                  </p>
-                )
-              ]}
-              buttons={[
-                {
-                  label: t('common.showAll'),
-                  iconName: 'apps',
-                  className: 'show-all-btn text-sm font-normal',
-                  clickHandler: () => setIsAllAlbumsVisible(true),
-                  isVisible: albums.length > noOfVisibleAlbums && !isAllAlbumsVisible
-                }
-              ]}
-            />
-            <div className="albums-container flex flex-wrap overflow-x-hidden">
-              {albumComponents}
-            </div>
-          </>
-        </MainContainer>
-      )}
-      {songs && songs.length > 0 && (
-        <MainContainer
-          className="main-container songs-list-container relative h-full pb-4 *:z-10"
-          focusable
-          onKeyDown={(e) => {
-            if (e.ctrlKey && e.key === 'a') {
-              e.stopPropagation();
-              selectAllHandlerForSongs();
-            }
-          }}
-        >
-          <>
-            <TitleContainer
-              key="appearsInSongs"
-              title={t('artistInfoPage.appearsInSongs')}
-              titleClassName="text-2xl! text-font-color-black dark:text-font-color-white"
-              className={`title-container ${
-                bodyBackgroundImage
-                  ? 'text-font-color-white'
-                  : 'text-font-color-black dark:text-font-color-white'
-              } mt-1 mb-4 pr-4 text-2xl`}
-              otherItems={[
-                <p className="text-font-color-highlight dark:text-dark-font-color-highlight text-sm">
-                  {isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'songs'
-                    ? t('common.selectionWithCount', {
-                        count: multipleSelectionsData.multipleSelections.length
-                      })
-                    : `${t('common.songWithCount', { count: songs.length })} ${
-                        songs.length > 5 && !isAllSongsVisible
-                          ? `(${t('common.shownWithCount', { count: 5 })})`
-                          : ''
-                      }`}
-                </p>
-              ]}
-              buttons={[
-                {
-                  tooltipLabel: t('common.moreOptions'),
-                  className:
-                    'more-options-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0 bg-background-color-1/40! dark:bg-dark-background-color-1/40!',
-                  iconName: 'more_horiz',
-                  clickHandler: (e) => {
-                    e.stopPropagation();
-                    const button = e.currentTarget;
-                    const { x, y } = button.getBoundingClientRect();
-                    updateContextMenuData(
-                      true,
-                      [
-                        {
-                          label: t('common.shuffleAndPlay'),
-                          iconName: 'shuffle',
-                          handlerFunction: () =>
-                            createQueue(
-                              songs.filter(isSongPlayableInQueue).map((song) => song.songId),
-                              'songs',
-                              true,
-                              undefined,
-                              true
-                            )
-                        },
-                        {
-                          label: t('common.playAll'),
-                          iconName: 'play_arrow',
-                          handlerFunction: () =>
-                            createQueue(
-                              songs.filter(isSongPlayableInQueue).map((song) => song.songId),
-                              'songs',
-                              false,
-                              undefined,
-                              true
-                            )
-                        },
-                        {
-                          iconName: isMultipleSelectionEnabled ? 'remove_done' : 'checklist',
-                          handlerFunction: () =>
-                            toggleMultipleSelections(!isMultipleSelectionEnabled, 'songs'),
-                          label: t(
-                            `common.${isMultipleSelectionEnabled ? 'unselectAll' : 'select'}`
-                          )
-                        }
-                      ],
-                      x + 10,
-                      y + 50
-                    );
-                  }
-                },
-                {
-                  label: t('common.showAll'),
-                  iconName: 'apps',
-                  className:
-                    'show-all-btn text-sm font-normal bg-background-color-1/40! dark:bg-dark-background-color-1/40!',
-                  clickHandler: () => setIsAllSongsVisible(true),
-                  isVisible: songs.length > 5 && !isAllSongsVisible
-                }
-              ]}
-              dropdowns={[
-                {
-                  name: 'ArtistInfoPageSongsSortDropdown',
-                  value: sortingOrder,
-                  options: songSortOptions,
-                  onChange: (e) => {
-                    const order = e.currentTarget.value as SongSortTypes;
-                    navigate({ search: (prev) => ({ ...prev, sortingOrder: order }) });
-                  }
-                }
-              ]}
-            />
-            <div className="songs-container">{songComponenets}</div>
-          </>
-        </MainContainer>
-      )}
-
-      {onlineArtistInfo?.similarArtists && (
-        <SimilarArtistsContainer similarArtists={onlineArtistInfo.similarArtists} />
-      )}
-
-      {(onlineArtistInfo?.tags ||
-        onlineArtistInfo?.stats ||
-        onlineArtistInfo?.listenBrainzUrl ||
-        onlineArtistInfo?.musicBrainzUrl) && (
-        <OnlineTagsAndStats
-          tags={onlineArtistInfo.tags}
-          stats={onlineArtistInfo.stats}
-          listenBrainzUrl={onlineArtistInfo.listenBrainzUrl}
-          musicBrainzUrl={onlineArtistInfo.musicBrainzUrl}
-        />
-      )}
-    </MainContainer>
+        )}
+      </MainContainer>
+    </div>
   );
 }

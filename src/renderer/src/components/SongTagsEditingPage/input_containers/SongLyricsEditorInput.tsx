@@ -1,6 +1,7 @@
+import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
 import { updateRouteState } from '@renderer/store/routeStateStore';
 import { useNavigate } from '@tanstack/react-router';
-import { useCallback, useContext, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import isLyricsSynced, { isLyricsEnhancedSynced } from '../../../../../common/isLyricsSynced';
@@ -54,6 +55,13 @@ const SongLyricsEditorInput = (props: Props) => {
 
   const [currentLyricsType, setCurrentLyricsType] = useState<CurrentLyricsTYpe>(
     synchronizedLyrics ? 'synced' : 'unsynced'
+  );
+  const scrollerRef = useRef<HTMLTextAreaElement>(null);
+  useDetailPageScroll(
+    `/main-player/songs/${songId}/edit`,
+    scrollerRef,
+    !!(synchronizedLyrics || unsynchronizedLyrics),
+    `/main-player/songs/${songId}/edit|lyrics=${currentLyricsType}`
   );
 
   const {
@@ -233,6 +241,7 @@ const SongLyricsEditorInput = (props: Props) => {
         </div>
 
         <textarea
+          ref={scrollerRef}
           id="song-lyrics-id3-tag"
           className="border-background-color-2 bg-background-color-2 focus:border-font-color-highlight dark:border-dark-background-color-2 dark:bg-dark-background-color-2 dark:focus:border-dark-font-color-highlight mt-4 max-h-80 min-h-[12rem] rounded-2xl border-[0.15rem] p-4 transition-colors"
           name="lyrics"

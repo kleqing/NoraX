@@ -8,7 +8,7 @@ import SecondaryContainer from '../../SecondaryContainer';
 import Song from '../../SongsPage/Song';
 import VirtualizedList from '../../VirtualizedList';
 
-type Props = { songData: SongData[]; scrollTopOffset?: number };
+type Props = { songData: SongData[] };
 
 const AllSongResults = (prop: Props) => {
   const {
@@ -17,7 +17,7 @@ const AllSongResults = (prop: Props) => {
 
   const { createQueue, playSong } = useContext(AppUpdateContext);
 
-  const { songData, scrollTopOffset = 0 } = prop;
+  const { songData } = prop;
 
   const selectAllHandler = useSelectAllHandler(songData, 'songs', 'songId');
 
@@ -42,9 +42,9 @@ const AllSongResults = (prop: Props) => {
       }}
     >
       <VirtualizedList
+        restoreScroll
         data={songData}
         fixedItemHeight={60}
-        scrollTopOffset={scrollTopOffset}
         // onDebouncedScroll={(instance) => {
         //   const offset = Math.floor(instance.scrollOffset || 0);
 

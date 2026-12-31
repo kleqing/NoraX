@@ -50,7 +50,7 @@ const PlaylistInfoAndImgContainer = (props: Props) => {
                 src={
                   playlist.artworkPaths ? playlist.artworkPaths.artworkPath : DefaultPlaylistCover
                 }
-                className="w-52 rounded-xl lg:w-48"
+                className="aspect-square w-52 rounded-xl object-cover lg:w-48"
                 alt="Playlist Cover"
               />
             )}

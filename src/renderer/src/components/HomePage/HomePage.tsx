@@ -11,13 +11,13 @@ import SpecialPlaylistCard from '@renderer/components/HomePage/SpecialPlaylistCa
 import MainContainer from '@renderer/components/MainContainer';
 import SecondaryContainer from '@renderer/components/SecondaryContainer';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
-import useResizeObserver from '@renderer/hooks/useResizeObserver';
+import { useHomeScrollRestoration } from '@renderer/hooks/useHomeScrollRestoration';
 import { artistQuery } from '@renderer/queries/aritsts';
 import { homeQuery } from '@renderer/queries/home';
 import { recommendationQuery } from '@renderer/queries/recommendations';
 import { songQuery } from '@renderer/queries/songs';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { lazy, useCallback, useContext, useMemo, useRef } from 'react';
+import { useSuspenseQueries } from '@tanstack/react-query';
+import { lazy, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import favoritesPlaylistCoverImage from '../../assets/images/webp/favorites-playlist-icon.webp';
@@ -33,34 +33,48 @@ export function HomePage() {
     useContext(AppUpdateContext);
   const { t } = useTranslation();
 
-  const {
-    data: { data: latestSongs }
-  } = useSuspenseQuery(songQuery.all({ sortType: 'dateAddedDescending', start: 0, end: 30 }));
-  const { data: recentlyPlayedSongs } = useSuspenseQuery(homeQuery.recentlyPlayedSongs);
-  const { data: recommendedSongs } = useSuspenseQuery(
-    recommendationQuery.personalized({ limit: 15 })
-  );
-  const { data: recentSongArtists } = useSuspenseQuery(homeQuery.recentSongArtists);
-  const { data: mostLovedSongs } = useSuspenseQuery(homeQuery.mostLovedSongs);
-  const {
-    data: { data: mostLovedArtists }
-  } = useSuspenseQuery(artistQuery.all({ sortType: 'aToZ', start: 0, end: 30 }));
+  const [latest, recent, recommended, recentArtists, loved, artists] = useSuspenseQueries({
+    queries: [
+      songQuery.all({ sortType: 'dateAddedDescending', start: 0, end: 30 }),
+      homeQuery.recentlyPlayedSongs,
+      recommendationQuery.personalized({ limit: 15 }),
+      homeQuery.recentSongArtists,
+      homeQuery.mostLovedSongs,
+      artistQuery.all({ sortType: 'aToZ', start: 0, end: 30 })
+    ]
+  });
+  const latestSongs = latest.data.data;
+  const recentlyPlayedSongs = recent.data;
+  const recommendedSongs = recommended.data;
+  const recentSongArtists = recentArtists.data;
+  const mostLovedSongs = loved.data;
+  const mostLovedArtists = artists.data.data;
 
   const SONG_CARD_MIN_WIDTH = 280;
   const ARTIST_WIDTH = 175;
 
   const recentlyAddedSongsContainerRef = useRef<HTMLDivElement>(null);
-  const recentlyAddedSongsContainerDiamensions = useResizeObserver(recentlyAddedSongsContainerRef);
+  const [homeWidth, setHomeWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = recentlyAddedSongsContainerRef.current;
+    if (!element) return;
+    const measure = () => setHomeWidth(element.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  useHomeScrollRestoration(recentlyAddedSongsContainerRef, homeWidth);
   const { noOfRecentlyAddedSongCards, noOfRecentandLovedArtists, noOfRecentandLovedSongCards } =
     useMemo(() => {
-      const { width } = recentlyAddedSongsContainerDiamensions;
+      const width = Math.max(0, homeWidth - 48);
 
       return {
         noOfRecentlyAddedSongCards: Math.floor(width / SONG_CARD_MIN_WIDTH) * 2 || 5,
         noOfRecentandLovedSongCards: Math.floor(width / SONG_CARD_MIN_WIDTH) || 3,
         noOfRecentandLovedArtists: Math.floor(width / ARTIST_WIDTH) || 5
       };
-    }, [recentlyAddedSongsContainerDiamensions]);
+    }, [homeWidth]);
 
   const addNewSongs = useCallback(() => {
     changePromptMenuData(true, <AddMusicFoldersPrompt />);
@@ -165,7 +179,7 @@ export function HomePage() {
             />
           </div>
         </SecondaryContainer>
-        {recentlyAddedSongsContainerRef.current && (
+        {
           <>
             {latestSongs[0] !== null && (
               <RecentlyAddedSongs
@@ -196,7 +210,7 @@ export function HomePage() {
               noOfVisibleArtists={noOfRecentandLovedArtists}
             />
           </>
-        )}
+        }
 
         {latestSongs.length === 0 && (
           <div className="no-songs-container appear-from-bottom text-font-color-black dark:text-font-color-white flex h-full w-full flex-col items-center justify-center text-center text-xl">
