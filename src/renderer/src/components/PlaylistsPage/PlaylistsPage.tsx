@@ -6,8 +6,8 @@ import SpecialPlaylistCard from '@renderer/components/HomePage/SpecialPlaylistCa
 import MainContainer from '@renderer/components/MainContainer';
 import { Playlist } from '@renderer/components/PlaylistsPage/Playlist';
 import { playlistSortOptions } from '@renderer/components/PlaylistsPage/PlaylistOptions';
+import PlaylistRows from '@renderer/components/PlaylistsPage/PlaylistRows';
 import SecondaryContainer from '@renderer/components/SecondaryContainer';
-import VirtualizedGrid from '@renderer/components/VirtualizedGrid';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useSortingState } from '@renderer/hooks/useSettings';
@@ -102,7 +102,7 @@ export default function PlaylistsPage() {
 
   return (
     <MainContainer
-      className="main-container appear-from-bottom playlists-list-container mb-0 h-full! pb-0!"
+      className="main-container appear-from-bottom playlists-list-container mb-0 h-full! overflow-hidden pb-0!"
       onContextMenu={(e) =>
         updateContextMenuData(
           true,
@@ -197,16 +197,13 @@ export default function PlaylistsPage() {
         </div>
 
         {playlists.length > 0 ? (
-          <div className="playlists-container appear-from-bottom flex h-full flex-wrap delay-100">
-            <VirtualizedGrid
-              restoreScroll
-              components={{
-                Header: SpecialPlaylistsHeader
-              }}
+          <div className="playlists-container min-h-0 min-w-0 flex-1 overflow-hidden">
+            <PlaylistRows
+              header={<SpecialPlaylistsHeader />}
               data={playlists}
-              fixedItemWidth={MIN_ITEM_WIDTH}
-              fixedItemHeight={MIN_ITEM_HEIGHT}
-              itemContent={(index, playlist) => {
+              cardWidth={MIN_ITEM_WIDTH}
+              rowHeight={MIN_ITEM_HEIGHT}
+              renderCard={(index, playlist) => {
                 return <Playlist index={index} selectAllHandler={selectAllHandler} {...playlist} />;
               }}
             />

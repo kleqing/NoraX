@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import MainContainer from '../MainContainer';
@@ -17,6 +18,31 @@ import RecommendationSettings from './Settings/RecommendationSettings';
 import StartupSettings from './Settings/StartupSettings';
 import StorageSettings from './Settings/StorageSettings';
 
+// Mount distant sections on demand so opening Settings does not start every query.
+function DeferredSettingsSection({ children }: { children: ReactNode }) {
+  const placeholder = useRef<HTMLLIElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (visible || !placeholder.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px' }
+    );
+    observer.observe(placeholder.current);
+    return () => observer.disconnect();
+  }, [visible]);
+  return visible ? (
+    children
+  ) : (
+    <li ref={placeholder} className="mb-16 min-h-40" aria-hidden="true" />
+  );
+}
+
 const SettingsPage = () => {
   const { t } = useTranslation();
   return (
@@ -34,43 +60,69 @@ const SettingsPage = () => {
           <LanguageSettings />
 
           {/* ? AUDIO PLAYBACK SETTINGS */}
-          <AudioPlaybackSettings />
+          <DeferredSettingsSection>
+            <AudioPlaybackSettings />
+          </DeferredSettingsSection>
 
           {/* ? RECOMMENDATION SETTINGS */}
-          <RecommendationSettings />
+          <DeferredSettingsSection>
+            <RecommendationSettings />
+          </DeferredSettingsSection>
 
           {/* ? ACCOUNTS SETTINGS */}
-          <AccountsSettings />
+          <DeferredSettingsSection>
+            <AccountsSettings />
+          </DeferredSettingsSection>
 
           {/* ? LYRICS SETTINGS */}
-          <LyricsSettings />
+          <DeferredSettingsSection>
+            <LyricsSettings />
+          </DeferredSettingsSection>
 
           {/* ? EQUALIZER SETTINGS */}
-          <EqualizerSettings />
+          <DeferredSettingsSection>
+            <EqualizerSettings />
+          </DeferredSettingsSection>
 
           {/* DEFAULT PAGE SETTINGS */}
-          <DefaultPageSettings />
+          <DeferredSettingsSection>
+            <DefaultPageSettings />
+          </DeferredSettingsSection>
 
           {/* ? PREFERENCES SETTINGS */}
-          <PreferencesSettings />
+          <DeferredSettingsSection>
+            <PreferencesSettings />
+          </DeferredSettingsSection>
 
           {/* ? ACCESSIBILITY SETTINGS */}
-          <AccessibilitySettings />
+          <DeferredSettingsSection>
+            <AccessibilitySettings />
+          </DeferredSettingsSection>
 
           {/* PERFORMANCE SETTINGS */}
-          <PerformanceSettings />
+          <DeferredSettingsSection>
+            <PerformanceSettings />
+          </DeferredSettingsSection>
 
           {/* STARTUP SETTINGS */}
-          <StartupSettings />
+          <DeferredSettingsSection>
+            <StartupSettings />
+          </DeferredSettingsSection>
 
           {/* STORAGE SETTINGS */}
-          <StorageSettings />
+          <DeferredSettingsSection>
+            <StorageSettings />
+          </DeferredSettingsSection>
 
           {/* ADVANCED SETTINGS */}
-          <AdvancedSettings />
+          <DeferredSettingsSection>
+            <AdvancedSettings />
+          </DeferredSettingsSection>
 
           {/* ABOUT SETTINGS */}
-          <AboutSettings />
+          <DeferredSettingsSection>
+            <AboutSettings />
+          </DeferredSettingsSection>
         </ul>
       </>
     </MainContainer>

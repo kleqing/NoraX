@@ -18,7 +18,7 @@ import Song from '../SongsPage/Song';
 import TitleContainer from '../TitleContainer';
 import UnAvailableTrack from './UnAvailableTrack';
 
-type Props = { songId: number };
+type Props = { songId: number; initialLocalSongs: RecommendedSongResult[] };
 
 const SimilarTracksContainer = (props: Props) => {
   const bodyBackgroundImage = useSelector(store, (state) => state.bodyBackgroundImage);
@@ -31,7 +31,7 @@ const SimilarTracksContainer = (props: Props) => {
   const playRequest = useRef(0);
   const { t } = useTranslation();
 
-  const { songId } = props;
+  const { songId, initialLocalSongs } = props;
   useEffect(
     () => () => {
       playRequest.current += 1;
@@ -39,9 +39,11 @@ const SimilarTracksContainer = (props: Props) => {
     [songId]
   );
 
-  const { data: localSimilarSongs = [] } = useQuery(
-    recommendationQuery.similarSongs({ songId, limit: 10 })
-  );
+  const { data: localSimilarSongs = initialLocalSongs } = useQuery({
+    ...recommendationQuery.similarSongs({ songId, limit: 10 }),
+    initialData: initialLocalSongs,
+    refetchOnMount: false
+  });
 
   const { data: onlineSimilarTracks } = useQuery({
     ...songQuery.fetchSimilarTracks({ songId }),

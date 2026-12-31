@@ -3,11 +3,11 @@ import {
   artistFilterOptions,
   artistSortOptions
 } from '@renderer/components/ArtistPage/ArtistOptions';
+import ArtistRows from '@renderer/components/ArtistPage/ArtistRows';
 import Button from '@renderer/components/Button';
 import Dropdown from '@renderer/components/Dropdown';
 import EmptyState from '@renderer/components/EmptyState';
 import MainContainer from '@renderer/components/MainContainer';
-import VirtualizedCardRows from '@renderer/components/VirtualizedCardRows';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useFilteringState, useSortingState } from '@renderer/hooks/useSettings';
@@ -139,15 +139,14 @@ export function ArtistsPage() {
           </div>
         )}
         <div
-          className={`artists-container flex h-full! flex-wrap ${!(artistsData && artistsData.length > 0) && 'hidden'}`}
+          className={`artists-container min-h-0 w-full min-w-0 flex-1 overflow-hidden ${!(artistsData && artistsData.length > 0) && 'hidden'}`}
         >
           {artistsData && artistsData.length > 0 && (
-            <VirtualizedCardRows
-              restoreScroll
+            <ArtistRows
               data={artistsData}
-              fixedItemWidth={MIN_ITEM_WIDTH}
-              fixedItemHeight={MIN_ITEM_HEIGHT}
-              itemContent={(index, artist) => {
+              cardWidth={MIN_ITEM_WIDTH}
+              rowHeight={MIN_ITEM_HEIGHT}
+              renderCard={(index, artist) => {
                 return (
                   <Artist
                     index={index}

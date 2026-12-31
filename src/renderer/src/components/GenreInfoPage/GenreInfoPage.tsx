@@ -1,25 +1,31 @@
+import DetailSongRows from '@renderer/components/DetailSongRows';
 import GenreImgAndInfoContainer from '@renderer/components/GenreInfoPage/GenreImgAndInfoContainer';
 import MainContainer from '@renderer/components/MainContainer';
 import Song from '@renderer/components/SongsPage/Song';
 import { songFilterOptions, songSortOptions } from '@renderer/components/SongsPage/SongOptions';
 import TitleContainer from '@renderer/components/TitleContainer';
-import VirtualizedList from '@renderer/components/VirtualizedList';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
+import usePageEntrance from '@renderer/hooks/usePageEntrance';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useFilteringState, useSortingState, useUiPreferences } from '@renderer/hooks/useSettings';
 import { genreQuery } from '@renderer/queries/genres';
 import { songQuery } from '@renderer/queries/songs';
 import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useCallback, useContext, useEffect } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const genreInfoRouteApi = getRouteApi('/main-player/genres/$genreId');
 
 export function GenreInfoPage() {
+  const {
+    initialSongs,
+    sortingOrder: initialSortingOrder,
+    filteringOrder: initialFilteringOrder
+  } = genreInfoRouteApi.useLoaderData();
   const queue = useSelector(store, (state) => state.queue);
   const { preferences } = useUiPreferences();
   const { genreId } = genreInfoRouteApi.useParams({
@@ -43,6 +49,9 @@ export function GenreInfoPage() {
   const navigate = useNavigate({ from: '/main-player/genres/$genreId' });
   const { sortingOrder = genreDetailSortingState, filteringOrder = genreDetailFilteringState } =
     genreInfoRouteApi.useSearch();
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [rowsReady, setRowsReady] = useState(false);
+  usePageEntrance(pageRef, rowsReady);
 
   useEffect(() => {
     if (sortingOrder !== genreDetailSortingState) {
@@ -60,13 +69,19 @@ export function GenreInfoPage() {
     ...genreQuery.single({ genreId }),
     select: (data) => data.data[0]
   });
-  const { data: genreSongs = [] } = useQuery(
-    songQuery.allSongInfo({
+  const { data: genreSongs } = useSuspenseQuery({
+    ...songQuery.allSongInfo({
       songIds: genreData?.songs.map((song) => song.songId) ?? [],
       sortType: sortingOrder,
       filterType: filteringOrder
-    })
-  );
+    }),
+    initialData:
+      sortingOrder === initialSortingOrder && filteringOrder === initialFilteringOrder
+        ? initialSongs
+        : undefined,
+    refetchOnMount: false,
+    select: (songs) => songs ?? []
+  });
 
   const selectAllHandler = useSelectAllHandler(genreSongs, 'songs', 'songId');
 
@@ -81,7 +96,9 @@ export function GenreInfoPage() {
 
   return (
     <MainContainer
-      className="appear-from-bottom genre-info-page-container h-full! pb-0!"
+      ref={pageRef}
+      style={rowsReady ? undefined : { opacity: 0 }}
+      className="genre-info-page-container h-full! min-h-0 overflow-hidden pb-0!"
       focusable
       onKeyDown={(e) => {
         if (e.ctrlKey && e.key === 'a') {
@@ -170,14 +187,12 @@ export function GenreInfoPage() {
         ]}
       />
 
-      <VirtualizedList
-        restoreScroll
+      <DetailSongRows
+        path={`/main-player/genres/${genreId}`}
         data={genreSongs}
-        fixedItemHeight={60}
-        components={{
-          Header: () => <GenreImgAndInfoContainer genreData={genreData} genreSongs={genreSongs} />
-        }}
-        itemContent={(index, item) => {
+        onReady={setRowsReady}
+        header={<GenreImgAndInfoContainer genreData={genreData} genreSongs={genreSongs} />}
+        renderSong={(index, item) => {
           return (
             <Song
               key={index}

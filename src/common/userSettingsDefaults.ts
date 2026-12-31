@@ -21,6 +21,7 @@ export const DEFAULT_UI_PREFERENCES: Preferences = {
   autoTranslateLyrics: false,
   autoConvertLyrics: false,
   hideScrollbars: false,
+  scrollingTitleAreas: {},
   enableScrollingLabels: false
 };
 

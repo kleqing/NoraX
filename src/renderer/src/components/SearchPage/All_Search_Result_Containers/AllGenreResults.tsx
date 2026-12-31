@@ -1,6 +1,3 @@
-import { store } from '@renderer/store/store';
-import { useSelector } from '@tanstack/react-store';
-
 import useSelectAllHandler from '../../../hooks/useSelectAllHandler';
 import Genre from '../../GenresPage/Genre';
 import SecondaryContainer from '../../SecondaryContainer';
@@ -12,8 +9,6 @@ const MIN_ITEM_WIDTH = 320;
 const MIN_ITEM_HEIGHT = 180;
 
 const AllGenreResults = (prop: Props) => {
-  const currentlyActivePage = useSelector(store, (state) => state.currentlyActivePage);
-
   const { genreData } = prop;
 
   const selectAllHandler = useSelectAllHandler(genreData, 'genre', 'genreId');
@@ -33,10 +28,10 @@ const AllGenreResults = (prop: Props) => {
     >
       {genreData && genreData.length > 0 && (
         <VirtualizedGrid
+          restoreScroll
           data={genreData}
           fixedItemWidth={MIN_ITEM_WIDTH}
           fixedItemHeight={MIN_ITEM_HEIGHT}
-          scrollTopOffset={currentlyActivePage.data?.scrollTopOffset}
           itemContent={(index, genre) => {
             return (
               <Genre

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Link, RouterProvider, createHashHistory, createRouter } from '@tanstack/react-router';
 import { StrictMode, Suspense, lazy } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 
 import i18n from './i18n';
 import { settingsQuery } from './queries/settings';
@@ -11,6 +11,16 @@ import { routeTree } from './routeTree.gen';
 import { applyAppThemeToDocument, warmUpThemeTransition } from './utils/appTheme';
 import { applyHideScrollbarsToDocument } from './utils/hideScrollbars';
 import { trackScrollNavigation } from './utils/scrollNavigation';
+
+type RendererRuntime = { root: Root; generation: number; dispose?: () => void };
+const container = document.getElementById('root') as HTMLElement & {
+  __noraxRenderer?: RendererRuntime;
+};
+const previousRuntime = container.__noraxRenderer;
+previousRuntime?.dispose?.();
+const runtime = (container.__noraxRenderer ??= { root: createRoot(container), generation: 0 });
+const root = runtime.root;
+const generation = ++runtime.generation;
 
 const ReactQueryDevtools = import.meta.env.DEV
   ? lazy(() =>
@@ -25,14 +35,17 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false, // default: true
-      staleTime: 1000 * 60 * 1, // 1 minute
-      gcTime: 1000 * 60 * 2 // 2 minutes (down from 5 minutes default) to trim unused route caches
+      // Temporary cold-data test. Scroll positions live outside React Query.
+      staleTime: 0,
+      gcTime: 0
     }
   }
 });
 
 const history = createHashHistory();
-trackScrollNavigation(history);
+const stopTrackingScroll = trackScrollNavigation(history, Boolean(previousRuntime));
+// Page scrollers own their history snapshots, including browser Back/Forward.
+window.history.scrollRestoration = 'manual';
 // Create a new router instance
 export const router = createRouter({
   routeTree,
@@ -84,10 +97,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const container = document.getElementById('root') as HTMLElement;
-const root = createRoot(container);
-
-router.subscribe('onRendered', () => {
+const stopRenderedSubscription = router.subscribe('onRendered', () => {
   // if (location.href.includes('/fullscreen-player')) {
   //   return window.api.windowControls.changePlayerType('full');
   // }
@@ -97,6 +107,12 @@ router.subscribe('onRendered', () => {
 
   return window.api.windowControls.changePlayerType('normal');
 });
+
+runtime.dispose = () => {
+  stopRenderedSubscription();
+  stopTrackingScroll();
+  history.destroy();
+};
 
 async function bootstrap() {
   try {
@@ -111,6 +127,7 @@ async function bootstrap() {
       })
     ]);
 
+    if (runtime.generation !== generation) return;
     if (settingsResult.status === 'fulfilled' && settingsResult.value) {
       applyAppThemeToDocument(settingsResult.value.isDarkMode, { animate: false });
       applyHideScrollbarsToDocument(Boolean(settingsResult.value.uiPreferences?.hideScrollbars));
@@ -121,22 +138,27 @@ async function bootstrap() {
   } catch (error) {
     console.error('Failed during renderer bootstrap preloading:', error);
   } finally {
-    root.render(
-      <StrictMode>
-        <QueryClientProvider client={queryClient}>
-          <RouterProvider router={router} />
-          {ReactQueryDevtools && (
-            <Suspense fallback={null}>
-              <ReactQueryDevtools />
-            </Suspense>
-          )}
-        </QueryClientProvider>
-      </StrictMode>
-    );
-    warmUpThemeTransition();
+    if (runtime.generation === generation) {
+      root.render(
+        <StrictMode>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider key={generation} router={router} />
+            {ReactQueryDevtools && (
+              <Suspense fallback={null}>
+                <ReactQueryDevtools />
+              </Suspense>
+            )}
+          </QueryClientProvider>
+        </StrictMode>
+      );
+      warmUpThemeTransition();
+    }
   }
 }
 
 bootstrap().catch((error) => {
   console.error('Fatal error during renderer bootstrap:', error);
 });
+
+// The runtime above replaces the router subscriptions and reuses the same root.
+if (import.meta.hot) import.meta.hot.accept();

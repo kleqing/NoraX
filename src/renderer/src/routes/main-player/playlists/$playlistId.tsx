@@ -7,6 +7,7 @@ import { createFileRoute } from '@tanstack/react-router';
 export const Route = createFileRoute('/main-player/playlists/$playlistId')({
   validateSearch: songSearchSchema,
   component: PlaylistInfoPage,
+  remountDeps: ({ params }) => params.playlistId,
   loader: async ({ params }) => {
     await queryClient.ensureQueryData(
       playlistQuery.single({ playlistId: Number(params.playlistId) })

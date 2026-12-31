@@ -623,6 +623,8 @@ declare global {
 
   // ? LocalStorage related types
 
+  type ScrollingTitleArea = 'playlist' | 'album' | 'genre' | 'search';
+
   interface Preferences {
     seekbarScrollInterval: number;
     isSongIndexingEnabled: boolean;
@@ -647,6 +649,7 @@ declare global {
     autoConvertLyrics: boolean;
     hideScrollbars: boolean;
     enableScrollingLabels: boolean;
+    scrollingTitleAreas?: Partial<Record<ScrollingTitleArea, boolean>>;
   }
 
   interface CurrentSong {

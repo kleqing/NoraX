@@ -123,7 +123,7 @@ export default function HistoryPlaylistInfoPage() {
 
   return (
     <MainContainer
-      className="main-container playlist-info-page-container h-full! px-8 pr-0! pb-0!"
+      className="main-container playlist-info-page-container playlist-detail-enter h-full! px-8 pr-0! pb-0!"
       focusable
       onKeyDown={(e) => {
         if (e.ctrlKey && e.key === 'a') {
@@ -134,7 +134,7 @@ export default function HistoryPlaylistInfoPage() {
     >
       <TitleContainer
         title={t('playlistsPage.history')}
-        className="pr-4"
+        className="appear-from-bottom pr-4"
         buttons={[
           {
             label: t('common.playAll'),

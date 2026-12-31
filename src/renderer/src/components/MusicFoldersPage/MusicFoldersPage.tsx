@@ -8,9 +8,10 @@ import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useSortingState } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const routeApi = getRouteApi('/main-player/folders/');
@@ -35,44 +36,40 @@ export default function MusicFoldersPage() {
   const navigate = useNavigate({ from: '/main-player/folders/' });
   const { sortingOrder = musicFoldersPageSortingState || 'aToZ' } = routeApi.useSearch();
 
-  const [musicFolders, setMusicFolders] = useState<MusicFolder[]>([]);
+  const client = useQueryClient();
+  const {
+    data: musicFolders = [],
+    isPending,
+    isError,
+    refetch
+  } = useQuery({
+    queryKey: ['musicFolders', sortingOrder],
+    queryFn: () => window.api.folderData.getFolderData([], sortingOrder)
+  });
 
   const foldersContainerRef = useRef(null as HTMLDivElement | null);
-
-  const fetchFoldersData = useCallback(
-    () =>
-      window.api.folderData
-        .getFolderData([], sortingOrder)
-        .then((res) => {
-          if (Array.isArray(res) && res.length > 0) return setMusicFolders(res);
-          return undefined;
-        })
-        .catch((err) => console.error(err)),
-    [sortingOrder]
-  );
+  const folderScrollRef = usePlainPageScroll('folders', foldersContainerRef, !isPending);
 
   useEffect(() => {
-    fetchFoldersData();
-    const manageFolderDataUpdatesInMusicFoldersPage = (e: Event) => {
-      if ('detail' in e) {
-        const dataEvents = (e as DetailAvailableEvent<DataUpdateEvent[]>).detail;
-        for (let i = 0; i < dataEvents.length; i += 1) {
-          const event = dataEvents[i];
-          if (
-            event.dataType === 'userData/musicFolder' ||
-            event.dataType === 'blacklist/folderBlacklist' ||
-            event.dataType === 'songs/deletedSong' ||
-            event.dataType === 'songs/newSong'
-          )
-            fetchFoldersData();
-        }
+    const onUpdates = (event: Event) => {
+      if (!('detail' in event)) return;
+      const updates = (event as DetailAvailableEvent<DataUpdateEvent[]>).detail;
+      if (
+        updates.some((item) =>
+          [
+            'userData/musicFolder',
+            'blacklist/folderBlacklist',
+            'songs/deletedSong',
+            'songs/newSong'
+          ].includes(item.dataType)
+        )
+      ) {
+        void client.invalidateQueries({ queryKey: ['musicFolders'] });
       }
     };
-    document.addEventListener('app/dataUpdates', manageFolderDataUpdatesInMusicFoldersPage);
-    return () => {
-      document.removeEventListener('app/dataUpdates', manageFolderDataUpdatesInMusicFoldersPage);
-    };
-  }, [fetchFoldersData]);
+    document.addEventListener('app/dataUpdates', onUpdates);
+    return () => document.removeEventListener('app/dataUpdates', onUpdates);
+  }, [client]);
 
   useEffect(() => {
     if (sortingOrder !== musicFoldersPageSortingState) {
@@ -197,15 +194,28 @@ export default function MusicFoldersPage() {
         )}
 
         <div
-          className={`folders-container [scrollbar-gutter:stable] ${
+          className={`folders-container min-h-0 [scrollbar-gutter:stable] overflow-y-auto ${
             musicFolders && musicFolders.length > 0 && 'h-full'
           }`}
-          ref={foldersContainerRef}
+          ref={folderScrollRef}
         >
           {folderComponents}
         </div>
 
-        {musicFolders.length === 0 && (
+        {isPending && (
+          <div role="status" className="py-8 text-center opacity-70">
+            {t('common.loading', { defaultValue: 'Loading…' })}
+          </div>
+        )}
+        {isError && (
+          <Button
+            label={t('common.retry', { defaultValue: 'Retry' })}
+            clickHandler={() => {
+              void refetch();
+            }}
+          />
+        )}
+        {!isPending && !isError && musicFolders.length === 0 && (
           <EmptyState
             iconName="folder_off"
             title={t('foldersPage.empty')}
@@ -234,3 +244,4 @@ export default function MusicFoldersPage() {
     </MainContainer>
   );
 }
+import { usePlainPageScroll } from '@renderer/hooks/usePlainPageScroll';

@@ -1,8 +1,9 @@
+import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
 import { store } from '@renderer/store/store';
 import { getRouteApi } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 /* eslint-disable promise/catch-or-return */
-import { lazy, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { appPreferences } from '../../../../../package.json';
@@ -61,6 +62,8 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
     select: (params) => ({ songId: Number(params.songId) })
   });
   const effectiveRouteParams = routeParams ?? { songId: routeSongId };
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [tagsLoaded, setTagsLoaded] = useState(false);
   const currentlyActivePage = useSelector(store, (state) => state.currentlyActivePage);
   const currentSongData = useSelector(store, (state) => state.currentSongData);
 
@@ -117,6 +120,11 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
 
     return isASupportedFormat;
   }, [pathExt]);
+  useDetailPageScroll(
+    `/main-player/songs/${effectiveRouteParams.songId}/edit`,
+    scrollerRef,
+    tagsLoaded && !!songPath
+  );
 
   const getSongId3Tags = useCallback(() => {
     if (songId)
@@ -132,6 +140,7 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
 
             setDefaultValues(data);
             setSongInfo(data);
+            setTagsLoaded(true);
             setIsMetadataUpdatesPending(!!data.isMetadataSavePending);
           }
           return undefined;
@@ -422,7 +431,10 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
   );
 
   return (
-    <MainContainer className="main-container appear-from-bottom id3-tags-updater-container h-full [scrollbar-gutter:stable]">
+    <MainContainer
+      ref={scrollerRef}
+      className="main-container appear-from-bottom id3-tags-updater-container h-full! min-h-0 [scrollbar-gutter:stable] overflow-y-auto"
+    >
       <>
         {(songId || songPath) && isMetadataEditingSupported && (
           <>

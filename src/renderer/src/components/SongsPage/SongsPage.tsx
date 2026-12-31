@@ -15,7 +15,7 @@ import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { lazy, useCallback, useContext, useEffect } from 'react';
+import { lazy, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const songsRouteApi = getRouteApi('/main-player/songs/');
@@ -25,6 +25,40 @@ const AddMusicFoldersPrompt = lazy(
 );
 
 export function SongsPage() {
+  const pageRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const page = pageRef.current;
+    if (
+      !page ||
+      page.closest('.reduced-motion') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+
+    // Row measurement can trigger a synchronous second render. Start the
+    // animation after that layout work, keeping the restored page hidden
+    // until the first animation frame.
+    page.style.opacity = '0';
+    page.style.transform = 'translateY(2rem)';
+    let animation: Animation | undefined;
+    const frame = requestAnimationFrame(() => {
+      animation = page.animate(
+        [
+          { opacity: 0, transform: 'translateY(2rem)' },
+          { opacity: 1, transform: 'translateY(0)' }
+        ],
+        { duration: 250, easing: 'ease' }
+      );
+      page.style.removeProperty('opacity');
+      page.style.removeProperty('transform');
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      animation?.cancel();
+      page.style.removeProperty('opacity');
+      page.style.removeProperty('transform');
+    };
+  }, []);
   const [songsPageSortingState, setSongsPageSortingState] = useSortingState('songsPage', 'aToZ');
   const [songsPageFilteringState, setSongsPageFilteringState] = useFilteringState(
     'songsPage',
@@ -122,7 +156,8 @@ export function SongsPage() {
 
   return (
     <MainContainer
-      className="main-container appear-from-bottom songs-list-container h-full! overflow-hidden pb-0!"
+      ref={pageRef}
+      className="songs-list-container h-full! overflow-hidden pb-0!"
       focusable
       onKeyDown={(e) => {
         if (e.ctrlKey && e.key === 'a') {
@@ -265,7 +300,7 @@ export function SongsPage() {
           />
         </div>
       </div>
-      <div className="songs-container appear-from-bottom h-full flex-1 delay-100">
+      <div className="songs-container min-h-0 min-w-0 flex-1 overflow-hidden">
         {songData && songData.length > 0 && (
           <SongRows
             data={songData}

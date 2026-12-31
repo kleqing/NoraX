@@ -20,7 +20,21 @@ export default function useResizeObserver(
   useLayoutEffect(() => {
     const currentObserver = observer.current;
     if (elRef && elRef.current) {
-      observer.current.observe(elRef.current);
+      const element = elRef.current;
+      // Restore consumers need a usable content size before the first paint,
+      // even when ResizeObserver delivery is deferred by the window lifecycle.
+      const style = getComputedStyle(element);
+      setBreakSize({
+        width: Math.max(
+          0,
+          element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+        ),
+        height: Math.max(
+          0,
+          element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+        )
+      });
+      currentObserver.observe(element);
     }
 
     return () => {

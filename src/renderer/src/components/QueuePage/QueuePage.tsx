@@ -6,6 +6,7 @@ import MainContainer from '@renderer/components/MainContainer';
 import Song from '@renderer/components/SongsPage/Song';
 import VirtualizedList from '@renderer/components/VirtualizedList';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
+import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { queryClient } from '@renderer/index';
@@ -13,7 +14,9 @@ import { queueQuery } from '@renderer/queries/queue';
 import { songQuery } from '@renderer/queries/songs';
 import { store } from '@renderer/store/store';
 import calculateTimeFromSeconds from '@renderer/utils/calculateTimeFromSeconds';
+import { shouldRestoreScroll } from '@renderer/utils/scrollNavigation';
 import { useQuery } from '@tanstack/react-query';
+import { getRouteApi } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 import {
   useCallback,
@@ -38,6 +41,8 @@ import { type VirtuosoHandle } from 'react-virtuoso';
  * @returns The rendered main-player queue page UI as a React element
  */
 export default function QueuePage() {
+  const { songIds: initialSongIds, initialSongs } =
+    getRouteApi('/main-player/queue/').useLoaderData();
   const currentSongData = useSelector(store, (state) => state.currentSongData);
   const isMultipleSelectionEnabled = useSelector(
     store,
@@ -54,7 +59,9 @@ export default function QueuePage() {
 
   const { data: queuedSongs } = useQuery({
     ...songQuery.queue(currentQueue),
-    enabled: currentQueue.length > 0
+    enabled: currentQueue.length > 0,
+    initialData: initialSongIds.join(',') === currentQueue.join(',') ? initialSongs : undefined,
+    refetchOnMount: false
   });
 
   const { data: queueInfo } = useQuery({
@@ -81,6 +88,17 @@ export default function QueuePage() {
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
 
   const ListRef = useRef<VirtuosoHandle>(null);
+  const [queueScroller, setQueueScroller] = useState<HTMLElement | null>(null);
+  const queueScrollerRef = useMemo(() => ({ current: queueScroller }), [queueScroller]);
+  const [listHeight, setListHeight] = useState(0);
+  const scrollRestored = useDetailPageScroll(
+    '/main-player/queue',
+    queueScrollerRef,
+    !!queuedSongs?.length && listHeight + 1 >= queuedSongs.length * 60,
+    '/main-player/queue',
+    true
+  );
+  const restoringHistoryEntry = useRef(shouldRestoreScroll());
 
   const selectAllHandler = useSelectAllHandler(queuedSongs || [], 'songs', 'songId');
 
@@ -103,6 +121,9 @@ export default function QueuePage() {
   }, [currentSongData.songId, currentQueue]);
 
   useEffect(() => {
+    // Back/Forward restores the user's position. Enabling auto-scroll or
+    // pressing the center button still explicitly follows the playing song.
+    if (restoringHistoryEntry.current && !isAutoScrolling) return;
     const timeOutId = setTimeout(() => centerCurrentlyPlayingSong(), 1000);
 
     return () => {
@@ -269,7 +290,8 @@ export default function QueuePage() {
             </div>
           )}
           <div
-            className={`songs-container overflow-auto ${queuedSongs && queuedSongs?.length > 0 ? 'h-full' : 'h-0'}`}
+            className={`songs-container overflow-auto ${scrollRestored ? 'appear-from-bottom' : ''} ${queuedSongs && queuedSongs?.length > 0 ? 'h-full' : 'h-0'}`}
+            style={{ visibility: scrollRestored ? 'visible' : 'hidden' }}
           >
             {queuedSongs && queuedSongs.length > 0 && (
               // $ Enabling StrictMode throws an error in the CurrentQueuePage when using react-beautiful-dnd for drag and drop.
@@ -304,11 +326,14 @@ export default function QueuePage() {
                 >
                   {(droppableProvided) => (
                     <VirtualizedList
-                      restoreScroll
                       data={queuedSongs}
                       fixedItemHeight={60}
+                      onTotalListHeightChanged={setListHeight}
                       ref={ListRef}
-                      scrollerRef={droppableProvided.innerRef}
+                      scrollerRef={(element) => {
+                        setQueueScroller(element instanceof HTMLElement ? element : null);
+                        droppableProvided.innerRef(element instanceof HTMLElement ? element : null);
+                      }}
                       components={{
                         Item: ({ children, ...props }: { children?: ReactNode }) => (
                           <div {...props} className="height-preserving-container">

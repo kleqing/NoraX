@@ -4,5 +4,6 @@ import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/main-player/folders/$folderPath')({
   validateSearch: songSearchSchema,
-  component: MusicFolderInfoPage
+  component: MusicFolderInfoPage,
+  remountDeps: ({ params }) => params.folderPath
 });

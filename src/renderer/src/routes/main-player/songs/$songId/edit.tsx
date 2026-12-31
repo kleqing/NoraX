@@ -5,6 +5,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/main-player/songs/$songId/edit')({
   component: SongTagsEditingPage,
+  remountDeps: ({ params }) => params.songId,
   loader: async (route) => {
     const songId = Number(route.params.songId);
 

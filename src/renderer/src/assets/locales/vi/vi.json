@@ -364,6 +364,9 @@
     "darkTheme": "Giao diện tối",
     "systemTheme": "Theo cài đặt hệ thống",
 
+    "scrollingTitlesHelp": "Chọn nơi tiêu đề dài chạy chữ khi di chuột hoặc focus.",
+    "scrollingPlayer": "Trình phát và thông tin bài hát",
+    "scrollingTitleArea": "Tiêu đề chạy chữ - {{area}}",
     "enableScrollingLabels": "Tiêu đề chạy chữ",
     "enableScrollingLabelsDescription": "Cho tiêu đề bài hát dài chạy chữ trong trình phát và trang thông tin bài hát.",
     "hideScrollbars": "Ẩn thanh cuộn",
@@ -580,6 +583,10 @@
   },
 
   "songInfoPage": {
+    "listeningActivity": "Hoạt động nghe",
+    "activityPeriod_week": "7 ngày",
+    "activityPeriod_month": "Các tuần trong tháng",
+    "activityPeriod_year": "12 tháng",
     "listensCount": "{{count}} lượt nghe",
     "listeningActivityInLastMonths": "Hoạt động nghe trong {{count}} tháng gần đây",
     "similarTracksInLibrary": "Bài hát tương tự trong thư viện của bạn",

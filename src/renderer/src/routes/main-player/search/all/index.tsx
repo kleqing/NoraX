@@ -6,8 +6,9 @@ import { createFileRoute } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/main-player/search/all/')({
   validateSearch: searchPageSchema,
-  component: AllSearchResultsPage,
   loaderDeps: ({ search }) => ({ search }),
+  component: AllSearchResultsPage,
+  remountDeps: ({ search }) => [search.keyword, search.filterBy, search.isSimilaritySearchEnabled],
   loader: async ({ deps }) => {
     await queryClient.ensureQueryData(
       searchQuery.query({

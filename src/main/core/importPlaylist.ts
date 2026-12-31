@@ -14,7 +14,7 @@ import addNewPlaylist from './addNewPlaylist';
 const DEFAULT_EXPORT_DIALOG_OPTIONS: OpenDialogOptions = {
   title: `Select a Destination where your M3U8 file is`,
   buttonLabel: 'Select M3U8 file',
-  properties: ['openFile'],
+  properties: ['openFile', 'multiSelections'],
   filters: [
     { name: 'M3U8 Files', extensions: ['m3u8'] },
     { name: 'All Files', extensions: ['*'] }
@@ -35,11 +35,22 @@ const isASongPath = (text: string) => {
   return false;
 };
 
-const importPlaylist = async (targetPlaylistId?: number) => {
+const importPlaylist = async (
+  targetPlaylistId?: number,
+  selectedFile?: string
+): Promise<unknown> => {
   try {
-    const destinations = await showOpenDialog(DEFAULT_EXPORT_DIALOG_OPTIONS);
+    const destinations = selectedFile
+      ? [selectedFile]
+      : await showOpenDialog(DEFAULT_EXPORT_DIALOG_OPTIONS);
 
     if (destinations) {
+      if (!selectedFile) {
+        for (const filePath of destinations) {
+          await importPlaylist(targetPlaylistId, filePath);
+        }
+        return;
+      }
       const [filePath] = destinations;
 
       if (path.extname(filePath) === '.m3u8') {

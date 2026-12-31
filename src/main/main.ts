@@ -1067,6 +1067,12 @@ async function watchForSystemThemeChanges() {
 }
 
 export async function changePlayerType(type: PlayerTypes) {
+  // Ignore redundant requests. The renderer's route `onRendered` hook calls
+  // this on every render; reapplying saved bounds while already in the
+  // requested type resizes/moves the window on every interaction, which
+  // causes visible flicker (especially under tiling window managers).
+  if (playerType === type) return;
+
   if (mainWindow) {
     logger.debug(`Changed player type.`, { type });
     playerType = type;

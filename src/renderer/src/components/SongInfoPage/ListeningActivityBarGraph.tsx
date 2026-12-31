@@ -1,8 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import useResizeObserver from '../../hooks/useResizeObserver';
-import i18n from '../../i18n';
 import ListeningActivityBar from './ListeningActivityBar';
 
 type Props = {
@@ -10,113 +8,115 @@ type Props = {
   className?: string;
 };
 
-const monthNames: string[] = [
-  i18n.t('month.january'),
-  i18n.t('month.february'),
-  i18n.t('month.march'),
-  i18n.t('month.april'),
-  i18n.t('month.may'),
-  i18n.t('month.june'),
-  i18n.t('month.july'),
-  i18n.t('month.august'),
-  i18n.t('month.september'),
-  i18n.t('month.october'),
-  i18n.t('month.november'),
-  i18n.t('month.december')
-];
+type Period = 'week' | 'month' | 'year';
 
-function getLastNoOfMonths<T>(months: T[], start: number, requiredNoOfMonths = 6) {
-  const arr: T[] = [];
-  let count = 0;
-  let index = start - requiredNoOfMonths;
-
-  while (count < requiredNoOfMonths) {
-    count += 1;
-    index += 1;
-    const i = index < 0 ? index + months.length : index;
-    arr.push(months[i]);
+function getListeningBuckets(
+  events: SongListeningData['playEvents'],
+  period: Period,
+  now: Date,
+  locale: string
+) {
+  const formatter = new Intl.DateTimeFormat(
+    locale,
+    period === 'year' ? { month: 'short' } : { day: 'numeric', month: 'short' }
+  );
+  const starts: Date[] = [];
+  if (period === 'month') {
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    starts.push(first);
+    // Weeks start on Monday. The first and last can be partial weeks.
+    let day = 1 + ((8 - first.getDay()) % 7 || 7);
+    while (day <= new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()) {
+      starts.push(new Date(now.getFullYear(), now.getMonth(), day));
+      day += 7;
+    }
+  } else {
+    const count = period === 'week' ? 7 : 12;
+    for (let index = 0; index < count; index++) {
+      const offset = index - count + 1;
+      starts.push(
+        period === 'year'
+          ? new Date(now.getFullYear(), now.getMonth() + offset, 1)
+          : new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
+      );
+    }
   }
-  return arr;
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const buckets = starts.map((start, index) => {
+    const end =
+      period === 'month'
+        ? (starts[index + 1] ?? monthEnd)
+        : period === 'year'
+          ? new Date(start.getFullYear(), start.getMonth() + 1, 1)
+          : new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+    return {
+      start: start.getTime(),
+      end: end.getTime(),
+      label: formatter.format(start),
+      listens: 0
+    };
+  });
+  for (const event of events) {
+    const time = new Date(event.createdAt).getTime();
+    const bucket = buckets.find((item) => time >= item.start && time < item.end);
+    if (bucket) bucket.listens++;
+  }
+  return buckets;
 }
 
-const MIN_VISIBLE_NO_OF_MONTHS = 6;
-const MIN_MONTH_ACTIVITY_BAR_WIDTH = 70;
-
-const ListeningActivityBarGraph = (props: Props) => {
-  const { t } = useTranslation();
-
-  const { listeningData, className } = props;
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { width } = useResizeObserver(containerRef, 100);
-
-  const visibleNoOfMonths = useMemo(() => {
-    const noOfMonths = Math.floor(width / MIN_MONTH_ACTIVITY_BAR_WIDTH);
-
-    if (noOfMonths > 12) return 12;
-    if (noOfMonths <= 0) return MIN_VISIBLE_NO_OF_MONTHS;
-    return noOfMonths;
-  }, [width]);
-
-  const lastSixMonthsListeningActivity = useMemo(() => {
-    if (listeningData) {
-      const listensData = listeningData.playEvents;
-      const monthGroupedPlayEvents = Object.groupBy(listensData, (le) => {
-        const date = new Date(le.createdAt);
-        return date.getMonth();
-      });
-
-      const monthsWithNames: { listens: number; month: string }[] = [];
-
-      for (let i = 0; i < monthNames.length; i += 1) {
-        monthsWithNames.push({
-          month: monthNames[i],
-          listens: monthGroupedPlayEvents[i]?.length ?? 0
-        });
-      }
-
-      const lastMonths = getLastNoOfMonths(
-        monthsWithNames,
-        new Date().getMonth(),
-        visibleNoOfMonths
-      );
-
-      const max = Math.max(...lastMonths.map((x) => x.listens));
-
-      return lastMonths.map((month, index) => {
-        return (
-          <ListeningActivityBar
-            key={index}
-            index={index}
-            monthName={month.month}
-            noOfListens={month.listens}
-            maxNoOfListens={max}
-          />
-        );
-      });
-    }
-    return [];
-  }, [listeningData, visibleNoOfMonths]);
+const ListeningActivityBarGraph = ({ listeningData, className }: Props) => {
+  const { t, i18n } = useTranslation();
+  const [period, setPeriod] = useState<Period>('year');
+  const buckets = useMemo(
+    () => getListeningBuckets(listeningData?.playEvents ?? [], period, new Date(), i18n.language),
+    [listeningData, period, i18n.language]
+  );
+  const max = Math.max(1, ...buckets.map((bucket) => bucket.listens));
 
   return (
     <div
-      className={`appear-from-bottom bg-background-color-2/70 dark:bg-dark-background-color-2/70 flex h-full min-h-[18rem] w-fit max-w-[60rem] flex-col rounded-md py-2 text-center backdrop-blur-md ${className}`}
-      title="Bar graph about no of listens per day"
+      className={`appear-from-bottom bg-background-color-2/70 dark:bg-dark-background-color-2/70 flex h-full min-h-[18rem] w-full max-w-[60rem] flex-col rounded-md py-2 text-center ${className ?? ''}`}
     >
-      <div className="text-font-color dark:text-font-color-white px-2 pb-1 font-thin">
-        {t('songInfoPage.listeningActivityInLastMonths', {
-          count: visibleNoOfMonths
-        })}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3">
+        <span className="font-medium">
+          {t('songInfoPage.listeningActivity', { defaultValue: 'Listening activity' })}
+        </span>
+        <div
+          className="flex gap-1"
+          role="group"
+          aria-label={t('songInfoPage.listeningActivity', { defaultValue: 'Listening activity' })}
+        >
+          {(['week', 'month', 'year'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={period === value}
+              className={`rounded-md px-3 py-1 text-sm ${period === value ? 'bg-background-color-3 text-font-color-black' : 'hover:bg-background-color-2 dark:hover:bg-dark-background-color-2'}`}
+              onClick={() => setPeriod(value)}
+            >
+              {t(`songInfoPage.activityPeriod_${value}`, {
+                defaultValue:
+                  value === 'week' ? '7 days' : value === 'month' ? 'Weeks in month' : '12 months'
+              })}
+            </button>
+          ))}
+        </div>
       </div>
-
-      <div
-        style={{
-          gridTemplateColumns: `repeat(${visibleNoOfMonths}, minmax(0, 1fr))`
-        }}
-        className="grid h-full items-center justify-around"
-        ref={containerRef}
-      >
-        {lastSixMonthsListeningActivity}
+      <div className="min-h-0 flex-1 overflow-x-auto px-2 pt-3">
+        <div
+          className="grid h-full min-h-48 items-center"
+          style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(30px, 1fr))` }}
+        >
+          {buckets.map((bucket, index) => (
+            <ListeningActivityBar
+              key={bucket.start}
+              index={index}
+              monthName={bucket.label}
+              noOfListens={bucket.listens}
+              maxNoOfListens={max}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

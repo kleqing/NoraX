@@ -1,3 +1,4 @@
+import { HoverScrollingText } from '@renderer/components/ScrollingText';
 import { store } from '@renderer/store/store';
 import { getGenreCardColors } from '@renderer/utils/getGenreCardColors';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
@@ -343,6 +344,7 @@ const Genre = (props: GenreProp) => {
         <Button
           className={`genre-title ${titleToneClassName} m-0! block! w-full truncate rounded-none! border-0! bg-transparent p-0! text-left! text-2xl! outline-offset-1 hover:bg-transparent focus-visible:outline! dark:bg-transparent dark:hover:bg-transparent`}
           label={title}
+          labelContent={<HoverScrollingText area="genre">{title}</HoverScrollingText>}
           clickHandler={goToGenreInfoPage}
         />
         <div className={`genre-no-of-songs ${countToneClassName} text-sm`}>

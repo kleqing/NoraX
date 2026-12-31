@@ -1,8 +1,8 @@
-import { shouldRestoreScroll } from '@renderer/utils/scrollNavigation';
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { getScrollEntryKey, shouldRestoreScroll } from '@renderer/utils/scrollNavigation';
+import { getScrollPositionStore } from '@renderer/utils/scrollPositionStore';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
-let albumsScrollTop = 0;
-const OVERSCAN_ROWS = 5;
+const positions = getScrollPositionStore('album-rows');
 
 type Props<T> = {
   data: T[];
@@ -11,55 +11,25 @@ type Props<T> = {
   renderCard: (index: number, item: T) => ReactNode;
 };
 
+// CSS owns the column count so a transient zero-sized viewport cannot hide albums.
 export default function AlbumRows<T>({ data, cardWidth, rowHeight, renderCard }: Props<T>) {
   const scroller = useRef<HTMLDivElement>(null);
-  const [initialTop] = useState(() => (shouldRestoreScroll() ? albumsScrollTop : 0));
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
-  const [firstRow, setFirstRow] = useState(() => Math.floor(initialTop / rowHeight));
-  const initialized = useRef(false);
+  const entryKey = useRef(getScrollEntryKey('albums'));
+  const [initialTop] = useState(() =>
+    shouldRestoreScroll() ? (positions.get(entryKey.current) ?? 0) : 0
+  );
 
   useLayoutEffect(() => {
     const element = scroller.current;
     if (!element) return;
-    const measure = () => {
-      const width = element.clientWidth;
-      const height = element.clientHeight;
-      setViewport((previous) =>
-        previous.width === width && previous.height === height ? previous : { width, height }
-      );
+    const positionKey = entryKey.current;
+    element.scrollTo({ top: positions.get(entryKey.current) ?? initialTop, behavior: 'instant' });
+    positions.set(entryKey.current, element.scrollTop);
+    return () => {
+      if (element.isConnected && element.getClientRects().length > 0)
+        positions.set(positionKey, element.scrollTop);
     };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  const columns = Math.max(1, Math.floor(viewport.width / cardWidth));
-  const rowCount = Math.ceil(data.length / columns);
-
-  useLayoutEffect(() => {
-    const element = scroller.current;
-    if (!element || !viewport.width || !viewport.height || initialized.current) return;
-    // The spacer and the visible rows are already in the DOM before this runs.
-    element.scrollTop = initialTop;
-    initialized.current = true;
-    const row = Math.floor(element.scrollTop / rowHeight);
-    setFirstRow(row);
-    albumsScrollTop = element.scrollTop;
-  }, [initialTop, rowHeight, viewport]);
-
-  const start = Math.max(0, Math.min(firstRow, Math.max(0, rowCount - 1)) - OVERSCAN_ROWS);
-  const end = Math.min(
-    rowCount,
-    firstRow + Math.ceil(viewport.height / rowHeight) + OVERSCAN_ROWS + 1
-  );
-  const visibleRows = useMemo(() => {
-    const result: { row: number; items: T[] }[] = [];
-    for (let row = start; row < end; row++) {
-      result.push({ row, items: data.slice(row * columns, (row + 1) * columns) });
-    }
-    return result;
-  }, [data, columns, start, end]);
+  }, [initialTop]);
 
   return (
     <div
@@ -69,34 +39,35 @@ export default function AlbumRows<T>({ data, cardWidth, rowHeight, renderCard }:
         height: '100%',
         overflowY: 'auto',
         overflowX: 'hidden',
+        scrollbarGutter: 'stable',
         overflowAnchor: 'none'
       }}
       onScroll={(event) => {
-        if (!initialized.current) return;
-        const top = event.currentTarget.scrollTop;
-        albumsScrollTop = top;
-        setFirstRow(Math.floor(top / rowHeight));
+        if (event.currentTarget.getClientRects().length === 0) return;
+        const albumsScrollTop = event.currentTarget.scrollTop;
+        positions.set(entryKey.current, albumsScrollTop);
       }}
     >
-      <div style={{ height: rowCount * rowHeight, position: 'relative' }}>
-        {viewport.width > 0 &&
-          visibleRows.map(({ row, items }) => (
-            <div
-              key={row}
-              style={{
-                position: 'absolute',
-                top: row * rowHeight,
-                width: '100%',
-                height: rowHeight,
-                display: 'grid',
-                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-                justifyItems: 'center',
-                alignItems: 'center'
-              }}
-            >
-              {items.map((item, column) => renderCard(row * columns + column, item))}
-            </div>
-          ))}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${cardWidth}px), 1fr))`,
+          gridAutoRows: `${rowHeight}px`,
+          alignItems: 'center',
+          justifyItems: 'center'
+        }}
+      >
+        {data.map((item, index) => (
+          <div
+            key={index}
+            style={{
+              contentVisibility: 'auto',
+              containIntrinsicSize: `${cardWidth}px ${rowHeight}px`
+            }}
+          >
+            {renderCard(index, item)}
+          </div>
+        ))}
       </div>
     </div>
   );

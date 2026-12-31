@@ -3,8 +3,8 @@ import Dropdown from '@renderer/components/Dropdown';
 import EmptyState from '@renderer/components/EmptyState';
 import Genre from '@renderer/components/GenresPage/Genre';
 import { genreSortOptions } from '@renderer/components/GenresPage/genreOptions';
+import GenreRows from '@renderer/components/GenresPage/GenreRows';
 import MainContainer from '@renderer/components/MainContainer';
-import VirtualizedGrid from '@renderer/components/VirtualizedGrid';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useSortingState } from '@renderer/hooks/useSettings';
@@ -106,12 +106,11 @@ export function GenresPage() {
           className={`genres-container flex h-full flex-wrap ${!(genresData && genresData.length > 0) && 'hidden'}`}
         >
           {genresData && genresData.length > 0 && (
-            <VirtualizedGrid
-              restoreScroll
+            <GenreRows
               data={genresData}
-              fixedItemWidth={MIN_ITEM_WIDTH}
-              fixedItemHeight={MIN_ITEM_HEIGHT}
-              itemContent={(index, genre) => {
+              cardWidth={MIN_ITEM_WIDTH}
+              rowHeight={MIN_ITEM_HEIGHT}
+              renderCard={(index, genre) => {
                 return (
                   <Genre
                     index={index}

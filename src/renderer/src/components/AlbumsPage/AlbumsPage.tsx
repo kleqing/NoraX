@@ -103,7 +103,7 @@ export function AlbumsPage() {
           </div>
         )}
         <div
-          className={`albums-container h-full w-full grow ${!(albumsData && albumsData.length > 0) && 'hidden'}`}
+          className={`albums-container min-h-0 w-full min-w-0 flex-1 overflow-hidden ${!(albumsData && albumsData.length > 0) && 'hidden'}`}
         >
           {albumsData && albumsData.length > 0 && (
             <AlbumRows

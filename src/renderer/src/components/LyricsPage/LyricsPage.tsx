@@ -6,6 +6,8 @@ import NoLyrics from '@renderer/components/LyricsPage/NoLyrics';
 import MainContainer from '@renderer/components/MainContainer';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import useActiveLyricLine from '@renderer/hooks/useActiveLyricLine';
+import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
+import { useLyricsAutoScroll } from '@renderer/hooks/useLyricsAutoScroll';
 import useNetworkConnectivity from '@renderer/hooks/useNetworkConnectivity';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import useSkipLyricsLines from '@renderer/hooks/useSkipLyricsLines';
@@ -92,8 +94,19 @@ export default function LyricsPage() {
   });
 
   const lyricsLinesContainerRef = useRef<HTMLDivElement>(null);
-  useSkipLyricsLines(lyrics);
   const activeLineIndex = useActiveLyricLine(lyrics?.lyrics?.parsedLyrics, lyrics?.lyrics?.offset);
+  useDetailPageScroll(
+    '/main-player/lyrics',
+    lyricsLinesContainerRef,
+    !!lyrics?.lyrics && (!lyrics.lyrics.isSynced || activeLineIndex !== -2),
+    `/main-player/lyrics|song=${currentSongData.songId}`
+  );
+  useSkipLyricsLines(lyrics);
+  const followActiveLine = useLyricsAutoScroll(
+    currentSongData.songId,
+    activeLineIndex,
+    isAutoScrolling
+  );
 
   const copyright = useMemo(() => lyrics?.lyrics?.copyright, [lyrics]);
 
@@ -118,7 +131,7 @@ export default function LyricsPage() {
               lyric={originalText}
               translatedLyricLines={lyric.translatedTexts}
               syncedLyrics={{ start, end }}
-              isAutoScrolling={isAutoScrolling}
+              isAutoScrolling={followActiveLine}
               convertedLyric={lyric.romanizedText}
             />
           );
@@ -135,7 +148,7 @@ export default function LyricsPage() {
               start: 0,
               end: (parsedLyrics[0]?.start || 0) + offset
             }}
-            isAutoScrolling={isAutoScrolling}
+            isAutoScrolling={followActiveLine}
           />
         );
 
@@ -151,7 +164,7 @@ export default function LyricsPage() {
               key={index}
               index={index}
               lyric={line.originalText}
-              isAutoScrolling={isAutoScrolling}
+              isAutoScrolling={followActiveLine}
               convertedLyric={line.romanizedText}
             />
           );
@@ -159,7 +172,7 @@ export default function LyricsPage() {
       }
     }
     return [];
-  }, [activeLineIndex, currentSongData.duration, isAutoScrolling, lyrics]);
+  }, [activeLineIndex, currentSongData.duration, followActiveLine, lyrics]);
 
   const pathExt = useMemo(() => {
     if (currentSongData.path) return window.api.utils.getExtension(currentSongData.path);
@@ -363,7 +376,7 @@ export default function LyricsPage() {
               </div>
             </div>
             <div
-              className="lyrics-lines-container flex h-full w-full! scrollbar-gutter-stable flex-col items-center overflow-y-auto px-8 py-[10vh]"
+              className="lyrics-lines-container flex min-h-0 w-full! flex-1 scrollbar-gutter-stable flex-col items-center overflow-y-auto px-8 py-[10vh] [overflow-anchor:none]"
               ref={lyricsLinesContainerRef}
             >
               {lyricsComponents}

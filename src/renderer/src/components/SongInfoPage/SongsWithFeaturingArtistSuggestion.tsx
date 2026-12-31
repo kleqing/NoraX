@@ -1,7 +1,7 @@
 import { store } from '@renderer/store/store';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
@@ -17,7 +17,6 @@ type Props = {
   path: string;
   updateSongInfo: (callback: (prevData: SongData) => SongData) => void;
 };
-const featArtistsRegex = /\(? ?feat.? (?<featArtists>[^\n\t()]+)\)?/gm;
 
 const SongsWithFeaturingArtistsSuggestion = (props: Props) => {
   const navigate = useNavigate();
@@ -30,39 +29,31 @@ const SongsWithFeaturingArtistsSuggestion = (props: Props) => {
 
   const { songTitle = '', songId, artistNames, updateSongInfo } = props;
 
-  const [isIgnored, setIsIgnored] = useState(false);
+  const [dismissed, setIsIgnored] = useState(false);
   const [isRemovingFeatInfoFromTitle, setIsRemovingFeatInfoFromTitle] = useState(true);
   const [isMessageVisible, setIsMessageVisible] = useState(true);
-  const [separatedFeatArtistsNames, setSeparatedFeatArtistsNames] = useState<string[]>([]);
+  const isIgnored =
+    dismissed ||
+    ignoredFeaturingArtists === undefined ||
+    (songId !== undefined && ignoredFeaturingArtists.includes(songId));
 
-  const ignoredSongs = useMemo(() => ignoredFeaturingArtists || [], [ignoredFeaturingArtists]);
-
-  useEffect(() => {
-    if (isIgnored === false && ignoredSongs.length > 0 && songId)
-      setIsIgnored(ignoredSongs.includes(songId));
-  }, [songId, ignoredSongs, songTitle, isIgnored]);
-
-  useEffect(() => {
-    if (!songTitle) return;
-    const featArtistsExec = featArtistsRegex.exec(songTitle);
-    featArtistsRegex.lastIndex = 0;
-
-    if (featArtistsExec && featArtistsExec.groups?.featArtists) {
-      const { featArtists: featArtistsStr } = featArtistsExec.groups;
-
-      const featArtists = splitFeaturingArtists(featArtistsStr);
-      const filteredFeatArtists = featArtists.filter((featArtistName) => {
-        const isArtistAvailable = artistNames.some(
-          (name) => name.toLowerCase().trim() === featArtistName.toLowerCase().trim()
-        );
-
-        return featArtistName !== undefined && featArtistName.trim() !== '' && !isArtistAvailable;
-      });
-      const trimmedFeatArtists = filteredFeatArtists.map((x) => x.trim());
-
-      setSeparatedFeatArtistsNames([...new Set(trimmedFeatArtists)]);
-    } else setSeparatedFeatArtistsNames([]);
-  }, [artistNames, songTitle]);
+  // Derive the suggestion during render so its height is present on the first frame.
+  const separatedFeatArtistsNames = useMemo(() => {
+    const match = songTitle.match(/\(? ?feat.? (?<featArtists>[^\n\t()]+)\)?/i);
+    const names = match?.groups?.featArtists;
+    if (!names) return [];
+    return [
+      ...new Set(
+        splitFeaturingArtists(names)
+          .map((name) => name.trim())
+          .filter(
+            (name) =>
+              name &&
+              !artistNames.some((artist) => artist.trim().toLowerCase() === name.toLowerCase())
+          )
+      )
+    ];
+  }, [songTitle, artistNames]);
 
   const artistComponents = useMemo(() => {
     if (separatedFeatArtistsNames.length > 0) {
