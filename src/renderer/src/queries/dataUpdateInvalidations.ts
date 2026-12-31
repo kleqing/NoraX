@@ -1,5 +1,6 @@
 import { albumQuery } from './albums';
 import { artistQuery } from './aritsts';
+import { folderQuery } from './folders';
 import { genreQuery } from './genres';
 import { homeQuery } from './home';
 import { playlistQuery } from './playlists';
@@ -23,6 +24,7 @@ export function getDataUpdateInvalidations(dataEvents: DataUpdateEvent[]) {
       invalidate({ queryKey: genreQuery._def });
       invalidate({ queryKey: artistQuery._def });
       invalidate({ queryKey: songQuery._def });
+      invalidate({ queryKey: folderQuery._def });
       invalidate({ queryKey: homeQuery._def });
       invalidate({ queryKey: searchQuery._def });
       invalidate({ queryKey: playlistQuery._def });
@@ -47,6 +49,7 @@ export function getDataUpdateInvalidations(dataEvents: DataUpdateEvent[]) {
     ];
     if (songAndHomeEvents.includes(dataEvent.dataType)) {
       invalidate({ queryKey: songQuery._def });
+      invalidate({ queryKey: folderQuery._def });
       invalidate({ queryKey: searchQuery.query._def });
       invalidate({ queryKey: homeQuery._def });
       invalidate({ queryKey: ['recommendations'] });
@@ -86,6 +89,7 @@ export function getDataUpdateInvalidations(dataEvents: DataUpdateEvent[]) {
     if (historyEvents.includes(dataEvent.dataType)) {
       invalidate({ queryKey: homeQuery._def });
       invalidate({ queryKey: songQuery._def });
+      invalidate({ queryKey: folderQuery._def });
       invalidate({ queryKey: ['listens'] });
       invalidate({ queryKey: ['recommendations'] });
       invalidate({ queryKey: playlistQuery._def });
@@ -107,6 +111,7 @@ export function getDataUpdateInvalidations(dataEvents: DataUpdateEvent[]) {
     } else if (artistEvents.includes(dataEvent.dataType)) {
       invalidate({ queryKey: artistQuery._def });
       invalidate({ queryKey: songQuery._def });
+      invalidate({ queryKey: folderQuery._def });
       invalidate({ queryKey: searchQuery.query._def });
       invalidate({ queryKey: homeQuery._def });
     }
@@ -121,6 +126,7 @@ export function getDataUpdateInvalidations(dataEvents: DataUpdateEvent[]) {
     if (albumEvents.includes(dataEvent.dataType)) {
       invalidate({ queryKey: albumQuery._def });
       invalidate({ queryKey: songQuery._def });
+      invalidate({ queryKey: folderQuery._def });
       invalidate({ queryKey: searchQuery.query._def });
     }
 
@@ -152,6 +158,7 @@ export function getDataUpdateInvalidations(dataEvents: DataUpdateEvent[]) {
     if (genreEvents.includes(dataEvent.dataType)) {
       invalidate({ queryKey: genreQuery._def });
       invalidate({ queryKey: songQuery._def });
+      invalidate({ queryKey: folderQuery._def });
       invalidate({ queryKey: searchQuery.query._def });
     }
 

@@ -15,6 +15,7 @@ export function configureQueryCache(client: QueryClient) {
     ['albums', 'all'],
     ['albums', 'single'],
     ['genres'],
+    ['folders'],
     ['playlists'],
     ['home'],
     ['search'],

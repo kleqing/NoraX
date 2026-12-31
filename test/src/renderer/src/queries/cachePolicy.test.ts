@@ -108,6 +108,9 @@ describe('IPC invalidation with retained data', () => {
 
   it.each([
     ['songs/updatedSong', ['songs', 'all']],
+    ['songs/updatedSong', ['folders', 'detail', 'example', 'aToZ', 'notSelected']],
+    ['songs/deletedSong', ['folders', 'detail', 'example', 'aToZ', 'notSelected']],
+    ['userData/musicFolder', ['folders', 'detail', 'example', 'aToZ', 'notSelected']],
     ['songs/deletedSong', ['albums', 'single', 1]],
     ['blacklist/songBlacklist', ['songs', 'all']],
     ['userData/musicFolder', ['search', 'query', 'title']],
