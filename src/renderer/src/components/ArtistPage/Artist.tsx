@@ -2,7 +2,7 @@ import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useCallback, useContext, useMemo, useState } from 'react';
+import { useCallback, useContext, memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DefaultArtistCover from '../../assets/images/webp/artist_cover_default.webp';
@@ -30,13 +30,11 @@ interface ArtistProp {
   scrollingTitle?: boolean;
 }
 
-export const Artist = (props: ArtistProp) => {
+const ArtistCard = (props: ArtistProp) => {
   const isMultipleSelectionEnabled = useSelector(
     store,
     (state) => state.multipleSelectionsData.isEnabled
   );
-  const multipleSelectionsData = useSelector(store, (state) => state.multipleSelectionsData);
-  const queue = useSelector(store, (state) => state.queue);
 
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -82,7 +80,7 @@ export const Artist = (props: ArtistProp) => {
 
   const playArtistSongsForMultipleSelections = useCallback(
     (isShuffling = false) => {
-      const { multipleSelections: artistIds } = multipleSelectionsData;
+      const { multipleSelections: artistIds } = store.state.multipleSelectionsData;
 
       return window.api.artistsData
         .getArtistData(artistIds)
@@ -108,26 +106,27 @@ export const Artist = (props: ArtistProp) => {
           return undefined;
         });
     },
-    [createQueue, multipleSelectionsData, props.artistId]
+    [createQueue, props.artistId]
   );
 
-  const isAMultipleSelection = useMemo(() => {
-    if (!multipleSelectionsData.isEnabled) return false;
-    if (multipleSelectionsData.selectionType !== 'artist') return false;
-    if (multipleSelectionsData.multipleSelections.length <= 0) return false;
-    if (
-      multipleSelectionsData.multipleSelections.some(
-        (selectionId) => selectionId === props.artistId
-      )
-    )
-      return true;
-    return false;
-  }, [multipleSelectionsData, props.artistId]);
+  const isTypeSelectionEnabled = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'artist'
+  );
+  const isAMultipleSelection = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'artist' &&
+      state.multipleSelectionsData.multipleSelections.includes(props.artistId)
+  );
 
-  const artistContextMenus: ContextMenuItem[] = useMemo(() => {
+  const artistContextMenus: () => ContextMenuItem[] = useCallback(() => {
     const isMultipleSelectionsEnabled =
-      multipleSelectionsData.selectionType === 'artist' &&
-      multipleSelectionsData.multipleSelections.length !== 1 &&
+      store.state.multipleSelectionsData.selectionType === 'artist' &&
+      store.state.multipleSelectionsData.multipleSelections.length !== 1 &&
       isAMultipleSelection;
 
     return [
@@ -154,13 +153,13 @@ export const Artist = (props: ArtistProp) => {
         iconName: 'queue',
         handlerFunction: () => {
           if (isMultipleSelectionsEnabled) {
-            const { multipleSelections: artistIds } = multipleSelectionsData;
+            const { multipleSelections: artistIds } = store.state.multipleSelectionsData;
             return window.api.artistsData.getArtistData(artistIds).then((artists) => {
               const songIds = artists.data
                 .map((artist) => artist.songs.map((song) => song.songId))
                 .flat();
               const uniqueSongIds = [...new Set(songIds)];
-              updateQueueData(undefined, [...queue.songIds, ...uniqueSongIds], false);
+              updateQueueData(undefined, [...store.state.queue.songIds, ...uniqueSongIds], false);
               return addNewNotifications([
                 {
                   id: `${uniqueSongIds.length}AddedToQueueFromMultiSelection`,
@@ -172,7 +171,12 @@ export const Artist = (props: ArtistProp) => {
               ]);
             });
           }
-          updateQueueData(undefined, [...queue.songIds, ...props.songIds], false, false);
+          updateQueueData(
+            undefined,
+            [...store.state.queue.songIds, ...props.songIds],
+            false,
+            false
+          );
           return addNewNotifications([
             {
               id: 'addSongsToQueue',
@@ -201,7 +205,7 @@ export const Artist = (props: ArtistProp) => {
             ? 'material-icons-round mr-4 text-xl'
             : 'material-icons-round-outlined mr-4 text-xl',
         handlerFunction: () => {
-          const { multipleSelections: artistIds } = multipleSelectionsData;
+          const { multipleSelections: artistIds } = store.state.multipleSelectionsData;
 
           return window.api.artistsData
             .toggleLikeArtists(isMultipleSelectionsEnabled ? artistIds : [props.artistId])
@@ -249,7 +253,6 @@ export const Artist = (props: ArtistProp) => {
       // },
     ] satisfies ContextMenuItem[];
   }, [
-    multipleSelectionsData,
     isAMultipleSelection,
     t,
     isMultipleSelectionEnabled,
@@ -258,7 +261,7 @@ export const Artist = (props: ArtistProp) => {
     playArtistSongsForMultipleSelections,
     playArtistSongs,
     updateQueueData,
-    queue.songIds,
+
     props.songIds,
     props.artistId,
     addNewNotifications,
@@ -266,14 +269,12 @@ export const Artist = (props: ArtistProp) => {
     updateMultipleSelections
   ]);
 
-  const contextMenuItemData = useMemo(
+  const contextMenuItemData = useCallback(
     (): ContextMenuAdditionalData =>
-      isMultipleSelectionEnabled &&
-      multipleSelectionsData.selectionType === 'artist' &&
-      isAMultipleSelection
+      isTypeSelectionEnabled && isAMultipleSelection
         ? {
             title: t(`artist.selectedArtistCount`, {
-              count: multipleSelectionsData.multipleSelections.length
+              count: store.state.multipleSelectionsData.multipleSelections.length
             }),
             artworkPath: DefaultArtistCover
           }
@@ -288,9 +289,8 @@ export const Artist = (props: ArtistProp) => {
           },
     [
       isAMultipleSelection,
-      isMultipleSelectionEnabled,
-      multipleSelectionsData.multipleSelections.length,
-      multipleSelectionsData.selectionType,
+      isTypeSelectionEnabled,
+
       props?.artworkPaths?.optimizedArtworkPath,
       props.name,
       props?.onlineArtworkPaths?.picture_small,
@@ -310,7 +310,7 @@ export const Artist = (props: ArtistProp) => {
       } ${isAMultipleSelection ? 'bg-background-color-3! dark:bg-dark-background-color-3!' : ''}`}
       onContextMenu={(e) => {
         e.stopPropagation();
-        updateContextMenuData(true, artistContextMenus, e.pageX, e.pageY, contextMenuItemData);
+        updateContextMenuData(true, artistContextMenus(), e.pageX, e.pageY, contextMenuItemData());
       }}
       onClick={(e) => {
         e.preventDefault();
@@ -318,7 +318,7 @@ export const Artist = (props: ArtistProp) => {
           props.selectAllHandler(props.artistId);
         else if (e.getModifierState('Control') === true && !isMultipleSelectionEnabled)
           toggleMultipleSelections(!isAMultipleSelection, 'artist', [props.artistId]);
-        else if (isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'artist')
+        else if (isTypeSelectionEnabled)
           updateMultipleSelections(
             props.artistId,
             'artist',
@@ -345,7 +345,7 @@ export const Artist = (props: ArtistProp) => {
           // enableImgFadeIns={!isMultipleSelectionEnabled}
           enableImgFadeIns={false}
         />
-        {isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'artist' && (
+        {isTypeSelectionEnabled && (
           <MultipleSelectionCheckbox
             id={props.artistId}
             selectionType="artist"
@@ -370,3 +370,5 @@ export const Artist = (props: ArtistProp) => {
     </NavLink>
   );
 };
+
+export const Artist = memo(ArtistCard);

@@ -76,8 +76,8 @@ export default function PlaylistRows<T>({
 
   const columns = Math.max(1, Math.floor(size.width / cardWidth));
   const rowCount = Math.ceil(data.length / columns);
-  const first = Math.max(0, Math.floor((top - size.header) / rowHeight) - 5);
-  const last = Math.min(rowCount, Math.ceil((top + size.height - size.header) / rowHeight) + 6);
+  const first = Math.max(0, Math.floor((top - size.header) / rowHeight) - 2);
+  const last = Math.min(rowCount, Math.ceil((top + size.height - size.header) / rowHeight) + 3);
   const rows: ReactNode[] = [];
   for (let row = first; row < last; row++) {
     rows.push(

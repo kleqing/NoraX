@@ -1,4 +1,4 @@
-import { lazy, useCallback, useContext, useMemo, useState } from 'react';
+import { lazy, useCallback, useContext, useMemo, useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
@@ -52,7 +52,7 @@ const Folder = (props: FolderProps) => {
   }, [folderPath]);
 
   const subFoldersComponents = useMemo(() => {
-    if (Array.isArray(subFolders) && subFolders.length > 0) {
+    if (isSubFoldersVisible && Array.isArray(subFolders) && subFolders.length > 0) {
       return subFolders.map((subFolder, i) => (
         <Folder
           index={i}
@@ -67,7 +67,7 @@ const Folder = (props: FolderProps) => {
       ));
     }
     return [];
-  }, [className, subFolders, selectAllHandler]);
+  }, [className, subFolders, selectAllHandler, isSubFoldersVisible]);
 
   const isAMultipleSelection = useMemo(() => {
     // Folders don't support numeric-based multiple selections (no numeric IDs)
@@ -80,7 +80,7 @@ const Folder = (props: FolderProps) => {
     }
   }, [folderPath, navigate]);
 
-  const contextMenuItems = useMemo((): ContextMenuItem[] => {
+  const contextMenuItems = useCallback((): ContextMenuItem[] => {
     return [
       {
         label: t('common.select'),
@@ -140,7 +140,7 @@ const Folder = (props: FolderProps) => {
     ];
   }, [changePromptMenuData, folderName, folderPath, isBlacklisted, openMusicFolderInfoPage, t]);
 
-  const contextMenuItemData = useMemo(
+  const contextMenuItemData = useCallback(
     (): ContextMenuAdditionalData => ({
       title: folderName || 'Unknown Folder',
       artworkPath: FolderImg,
@@ -177,7 +177,7 @@ const Folder = (props: FolderProps) => {
           isBlacklisted ? t('notifications.songBlacklisted', { title: folderName }) : undefined
         }
         onContextMenu={(e) =>
-          updateContextMenuData(true, contextMenuItems, e.pageX, e.pageY, contextMenuItemData)
+          updateContextMenuData(true, contextMenuItems(), e.pageX, e.pageY, contextMenuItemData())
         }
       >
         <div className="folder-img-and-info-container flex items-center">
@@ -241,4 +241,4 @@ const Folder = (props: FolderProps) => {
   );
 };
 
-export default Folder;
+export default memo(Folder);

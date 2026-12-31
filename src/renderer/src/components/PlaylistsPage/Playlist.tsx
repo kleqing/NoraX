@@ -5,7 +5,7 @@ import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { lazy, useCallback, useContext, useMemo } from 'react';
+import { lazy, useCallback, useContext, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DefaultPlaylistCover from '../../assets/images/webp/playlist_cover_default.webp';
@@ -24,14 +24,12 @@ interface PlaylistProp extends Playlist {
   selectAllHandler?: (_upToId?: number) => void;
 }
 
-export const Playlist = (props: PlaylistProp) => {
+const PlaylistCard = (props: PlaylistProp) => {
   const isMultipleSelectionEnabled = useSelector(
     store,
     (state) => state.multipleSelectionsData.isEnabled
   );
   const { preferences } = useUiPreferences();
-  const multipleSelectionsData = useSelector(store, (state) => state.multipleSelectionsData);
-  const queue = useSelector(store, (state) => state.queue);
 
   const {
     updateQueueData,
@@ -54,18 +52,19 @@ export const Playlist = (props: PlaylistProp) => {
     [navigate, props.playlistId]
   );
 
-  const isAMultipleSelection = useMemo(() => {
-    if (!multipleSelectionsData.isEnabled) return false;
-    if (multipleSelectionsData.selectionType !== 'playlist') return false;
-    if (multipleSelectionsData.multipleSelections.length <= 0) return false;
-    if (
-      multipleSelectionsData.multipleSelections.some(
-        (selectionId) => selectionId === props.playlistId
-      )
-    )
-      return true;
-    return false;
-  }, [multipleSelectionsData, props.playlistId]);
+  const isTypeSelectionEnabled = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'playlist'
+  );
+  const isAMultipleSelection = useSelector(
+    store,
+    (state) =>
+      state.multipleSelectionsData.isEnabled &&
+      state.multipleSelectionsData.selectionType === 'playlist' &&
+      state.multipleSelectionsData.multipleSelections.includes(props.playlistId)
+  );
 
   const playAllSongs = useCallback(
     (isShuffling = false) => {
@@ -89,7 +88,7 @@ export const Playlist = (props: PlaylistProp) => {
 
   const playAllSongsForMultipleSelections = useCallback(
     (isShuffling = false) => {
-      const { multipleSelections: playlistIds } = multipleSelectionsData;
+      const { multipleSelections: playlistIds } = store.state.multipleSelectionsData;
       window.api.playlistsData
         .getPlaylistData(playlistIds)
         .then((playlists) => {
@@ -121,11 +120,11 @@ export const Playlist = (props: PlaylistProp) => {
         })
         .catch((err) => console.error(err));
     },
-    [addNewNotifications, createQueue, multipleSelectionsData, t]
+    [addNewNotifications, createQueue, t]
   );
 
   const addToQueueForMultipleSelections = useCallback(() => {
-    const { multipleSelections: playlistIds } = multipleSelectionsData;
+    const { multipleSelections: playlistIds } = store.state.multipleSelectionsData;
     window.api.playlistsData
       .getPlaylistData(playlistIds)
       .then((playlists) => {
@@ -144,8 +143,10 @@ export const Playlist = (props: PlaylistProp) => {
       })
       .then((songs) => {
         if (Array.isArray(songs)) {
-          queue.songIds.push(...songs.filter(isSongPlayableInQueue).map((song) => song.songId));
-          updateQueueData(undefined, queue.songIds);
+          updateQueueData(undefined, [
+            ...store.state.queue.songIds,
+            ...songs.filter(isSongPlayableInQueue).map((song) => song.songId)
+          ]);
           addNewNotifications([
             {
               id: 'newSongsToQueue',
@@ -159,13 +160,13 @@ export const Playlist = (props: PlaylistProp) => {
         return undefined;
       })
       .catch((err) => console.error(err));
-  }, [addNewNotifications, multipleSelectionsData, queue.songIds, t, updateQueueData]);
+  }, [addNewNotifications, t, updateQueueData]);
 
-  const contextMenus: ContextMenuItem[] = useMemo(() => {
-    const { multipleSelections: playlistIds } = multipleSelectionsData;
+  const contextMenus: () => ContextMenuItem[] = useCallback(() => {
+    const { multipleSelections: playlistIds } = store.state.multipleSelectionsData;
     const isMultipleSelectionsEnabled =
-      multipleSelectionsData.selectionType === 'playlist' &&
-      multipleSelectionsData.multipleSelections.length !== 1 &&
+      store.state.multipleSelectionsData.selectionType === 'playlist' &&
+      store.state.multipleSelectionsData.multipleSelections.length !== 1 &&
       isAMultipleSelection;
 
     return [
@@ -195,8 +196,7 @@ export const Playlist = (props: PlaylistProp) => {
         handlerFunction: () => {
           if (isMultipleSelectionsEnabled) addToQueueForMultipleSelections();
           else {
-            queue.songIds.push(...props.songs);
-            updateQueueData(undefined, queue.songIds);
+            updateQueueData(undefined, [...store.state.queue.songIds, ...props.songs]);
             addNewNotifications([
               {
                 id: 'newSongsToQueue',
@@ -326,26 +326,24 @@ export const Playlist = (props: PlaylistProp) => {
     changePromptMenuData,
     isAMultipleSelection,
     isMultipleSelectionEnabled,
-    multipleSelectionsData,
+
     openPlaylistInfoPage,
     playAllSongs,
     playAllSongsForMultipleSelections,
     props,
-    queue.songIds,
+
     t,
     toggleMultipleSelections,
     updateMultipleSelections,
     updateQueueData
   ]);
 
-  const contextMenuItemData = useMemo(
+  const contextMenuItemData = useCallback(
     (): ContextMenuAdditionalData =>
-      isMultipleSelectionEnabled &&
-      multipleSelectionsData.selectionType === 'playlist' &&
-      isAMultipleSelection
+      isTypeSelectionEnabled && isAMultipleSelection
         ? {
             title: t('playlist.selectedPlaylistCount', {
-              count: multipleSelectionsData.multipleSelections.length
+              count: store.state.multipleSelectionsData.multipleSelections.length
             }),
             artworkPath: DefaultPlaylistCover
           }
@@ -356,9 +354,8 @@ export const Playlist = (props: PlaylistProp) => {
           },
     [
       isAMultipleSelection,
-      isMultipleSelectionEnabled,
-      multipleSelectionsData.multipleSelections.length,
-      multipleSelectionsData.selectionType,
+      isTypeSelectionEnabled,
+
       props?.artworkPaths?.optimizedArtworkPath,
       props.name,
       props.songs.length,
@@ -382,7 +379,7 @@ export const Playlist = (props: PlaylistProp) => {
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        updateContextMenuData(true, contextMenus, e.pageX, e.pageY, contextMenuItemData);
+        updateContextMenuData(true, contextMenus(), e.pageX, e.pageY, contextMenuItemData());
       }}
       onClick={(e) => {
         e.preventDefault();
@@ -390,7 +387,7 @@ export const Playlist = (props: PlaylistProp) => {
           props.selectAllHandler(props.playlistId);
         else if (e.getModifierState('Control') === true && !isMultipleSelectionEnabled)
           toggleMultipleSelections(!isAMultipleSelection, 'playlist', [props.playlistId]);
-        else if (isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'playlist')
+        else if (isTypeSelectionEnabled)
           updateMultipleSelections(
             props.playlistId,
             'playlist',
@@ -400,7 +397,7 @@ export const Playlist = (props: PlaylistProp) => {
       }}
     >
       <div className="playlist-cover-and-play-btn-container relative aspect-square w-full cursor-pointer overflow-hidden rounded-xl before:invisible before:absolute before:z-10 before:h-full before:w-full before:bg-linear-to-b before:from-[hsla(0,0%,0%,0%)] before:to-[hsla(0,0%,0%,40%)] before:opacity-0 before:transition-[visibility,opacity] before:duration-300 before:content-[''] group-focus-within:before:visible group-focus-within:before:opacity-100 group-hover:before:visible group-hover:before:opacity-100">
-        {isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'playlist' ? (
+        {isTypeSelectionEnabled ? (
           <MultipleSelectionCheckbox
             id={props.playlistId}
             selectionType="playlist"
@@ -448,7 +445,7 @@ export const Playlist = (props: PlaylistProp) => {
           }`}
           tooltipLabel={props.name}
           clickHandler={() => {
-            if (isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'playlist') {
+            if (isTypeSelectionEnabled) {
               updateMultipleSelections(
                 props.playlistId,
                 'playlist',
@@ -468,3 +465,5 @@ export const Playlist = (props: PlaylistProp) => {
     </NavLink>
   );
 };
+
+export const Playlist = memo(PlaylistCard);

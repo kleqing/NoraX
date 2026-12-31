@@ -25,7 +25,7 @@ type Props<T extends object> = {
   onDebouncedScroll?: (range: ListRange) => void;
 };
 
-const PRELOADED_ITEM_THROUGH_VIEWPORT_COUNT = 5;
+const PRELOADED_ITEM_THROUGH_VIEWPORT_COUNT = 2;
 const Grid = <T extends object>(props: Props<T>, ref) => {
   const {
     data,

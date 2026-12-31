@@ -13,7 +13,7 @@ import { store } from '@renderer/store/store';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const genresRouteApi = getRouteApi('/main-player/genres/');
@@ -43,6 +43,11 @@ export function GenresPage() {
       setGenresPageSortingState(sortingOrder);
     }
   }, [sortingOrder, genresPageSortingState, setGenresPageSortingState]);
+
+  const cards = useMemo(
+    () => genresData.map((item) => ({ ...item, songIds: item.songs.map((song) => song.songId) })),
+    [genresData]
+  );
 
   const selectAllHandler = useSelectAllHandler(genresData as Genre[], 'genre', 'genreId');
 
@@ -107,7 +112,7 @@ export function GenresPage() {
         >
           {genresData && genresData.length > 0 && (
             <GenreRows
-              data={genresData}
+              data={cards}
               cardWidth={MIN_ITEM_WIDTH}
               rowHeight={MIN_ITEM_HEIGHT}
               renderCard={(index, genre) => {
@@ -115,7 +120,6 @@ export function GenresPage() {
                   <Genre
                     index={index}
                     title={genre.name}
-                    songIds={genre.songs.map((song) => song.songId)}
                     selectAllHandler={selectAllHandler}
                     {...genre}
                   />
