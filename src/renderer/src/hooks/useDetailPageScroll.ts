@@ -44,6 +44,14 @@ export function useDetailPageScroll(
     const { key, top } = currentSnapshot;
     let restoring = true;
     let leaving = false;
+    const finishRestoration = () => {
+      restoring = false;
+      // These observers only wait for restoration. Keeping the subtree observer
+      // alive afterward would collect mutations on every virtualized row change.
+      observer.disconnect();
+      mutations.disconnect();
+      setRestored(true);
+    };
     const save = () => {
       // Suspense tears down layout effects while retaining this hook's refs.
       // Keep the latest offset for the next setup, and ignore hidden DOM.
@@ -59,14 +67,12 @@ export function useDetailPageScroll(
         : top;
       element.scrollTo({ top: destination, behavior: 'instant' });
       if (Math.abs(element.scrollTop - destination) <= 1) {
-        restoring = false;
-        setRestored(true);
+        finishRestoration();
       }
     };
     const cancel = (event: Event) => {
       if (!isScrollRestorationInteraction(event)) return;
-      restoring = false;
-      setRestored(true);
+      if (restoring) finishRestoration();
       save();
     };
     const unsubscribe = router.subscribe('onBeforeNavigate', ({ fromLocation, toLocation }) => {
