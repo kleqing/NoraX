@@ -1,3 +1,4 @@
+import { HoverScrollingText } from '@renderer/components/ScrollingText';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 /* eslint-disable jsx-a11y/no-static-element-interactions */
@@ -109,7 +110,7 @@ export const MostRelevantResult = (props: MostRelevantResultProp) => {
       </div>
       <div className="result-info-container text-font-color-black group-hover:text-font-color-black dark:text-font-color-white dark:group-hover:text-font-color-black max-w-[50%]">
         <div className="title overflow-hidden text-2xl text-ellipsis whitespace-nowrap">
-          {title}
+          <HoverScrollingText area="search">{title}</HoverScrollingText>
         </div>
         {infoType1 && (
           <div className="info-type-1 overflow-hidden text-base text-ellipsis whitespace-nowrap">

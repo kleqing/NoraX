@@ -1,3 +1,4 @@
+import { HoverScrollingText } from '@renderer/components/ScrollingText';
 import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
 import { useNavigate } from '@tanstack/react-router';
@@ -383,6 +384,7 @@ export const Album = (props: AlbumProp) => {
             isAMultipleSelection ? 'text-font-color-black! dark:text-font-color-black!' : ''
           }`}
           label={props.title}
+          labelContent={<HoverScrollingText area="album">{props.title}</HoverScrollingText>}
           clickHandler={showAlbumInfoPage}
         />
         {props.artists && (

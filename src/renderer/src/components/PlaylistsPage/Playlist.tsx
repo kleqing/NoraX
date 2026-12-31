@@ -1,4 +1,5 @@
 import { SpecialPlaylists } from '@common/playlists.enum';
+import { HoverScrollingText } from '@renderer/components/ScrollingText';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
@@ -458,6 +459,7 @@ export const Playlist = (props: PlaylistProp) => {
             }
           }}
           label={props.name}
+          labelContent={<HoverScrollingText area="playlist">{props.name}</HoverScrollingText>}
         />
         <div className="playlist-no-of-songs text-sm font-light">
           {t('common.songWithCount', { count: props.songs.length })}

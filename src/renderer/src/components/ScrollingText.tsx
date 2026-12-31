@@ -1,7 +1,15 @@
+import { ScrollingTitleAreaContext } from '@renderer/contexts/ScrollingTitleAreaContext';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
 import { useSelector } from '@tanstack/react-store';
-import { type CSSProperties, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useContext,
+  type CSSProperties,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react';
 
 const mediaQuery = '(prefers-reduced-motion: reduce)';
 const subscribe = (callback: () => void) => {
@@ -11,12 +19,12 @@ const subscribe = (callback: () => void) => {
 };
 const getMotion = () => window.matchMedia(mediaQuery).matches;
 
-export function ScrollingText({ children }: { children: string }) {
+export function ScrollingText({ children, area }: { children: string; area?: ScrollingTitleArea }) {
   const { preferences } = useUiPreferences();
   const battery = useSelector(store, (state) => state.isOnBatteryPower);
   const reduced = useSyncExternalStore(subscribe, getMotion, () => true);
   const enabled =
-    preferences.enableScrollingLabels &&
+    (area ? Boolean(preferences.scrollingTitleAreas?.[area]) : preferences.enableScrollingLabels) &&
     !preferences.isReducedMotion &&
     !(battery && preferences.removeAnimationsOnBatteryPower) &&
     !reduced;
@@ -65,6 +73,34 @@ export function ScrollingText({ children }: { children: string }) {
           </span>
         )}
       </span>
+    </span>
+  );
+}
+
+// Only mount the measuring and animated label for the card being interacted with.
+export function HoverScrollingText({
+  children,
+  area
+}: {
+  children: string;
+  area?: ScrollingTitleArea;
+}) {
+  const contextArea = useContext(ScrollingTitleAreaContext);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  return (
+    <span
+      className="block w-full min-w-0 overflow-hidden"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+    >
+      {hovered || focused ? (
+        <ScrollingText area={contextArea ?? area}>{children}</ScrollingText>
+      ) : (
+        <span className="block truncate">{children}</span>
+      )}
     </span>
   );
 }

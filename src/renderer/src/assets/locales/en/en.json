@@ -399,6 +399,9 @@
     "darkTheme": "Dark theme",
     "systemTheme": "System theme",
 
+    "scrollingTitlesHelp": "Choose where long titles scroll on hover or focus.",
+    "scrollingPlayer": "Player and song information",
+    "scrollingTitleArea": "Scrolling titles  -  {{area}}",
     "enableScrollingLabels": "Scrolling titles",
     "enableScrollingLabelsDescription": "Scroll long song titles in Now Playing and Song Info.",
     "enableScrollingLabels": "Scrolling titles",
@@ -669,6 +672,10 @@
   },
 
   "songInfoPage": {
+    "listeningActivity": "Listening activity",
+    "activityPeriod_week": "7 days",
+    "activityPeriod_month": "Weeks in month",
+    "activityPeriod_year": "12 months",
     "listensCount": "{{count}} listens",
     "listeningActivityInLastMonths": "Listening activity in the Last {{count}} Months",
     "similarTracksInLibrary": "Similar tracks in your library",

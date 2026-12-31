@@ -10,6 +10,7 @@ import SongSearchResultsContainer from '@renderer/components/SearchPage/Result_C
 import { searchFilter } from '@renderer/components/SearchPage/SearchOptions';
 import SearchResultsFilter from '@renderer/components/SearchPage/SearchResultsFilter';
 import SearchStartPlaceholder from '@renderer/components/SearchPage/SearchStartPlaceholder';
+import { ScrollingTitleAreaContext } from '@renderer/contexts/ScrollingTitleAreaContext';
 import useResizeObserver from '@renderer/hooks/useResizeObserver';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { searchQuery } from '@renderer/queries/search';
@@ -108,114 +109,116 @@ export default function SearchPage() {
   );
 
   return (
-    <MainContainer className="h-full! [scrollbar-gutter:stable] pb-0!" ref={searchContainerRef}>
-      <div className="search-controls-container">
-        <div className="search-input-container appear-from-bottom mb-4 flex items-center">
-          <div className="search-bar-container bg-background-color-2 dark:bg-dark-background-color-2 flex w-1/2 max-w-xl min-w-[25rem] items-center rounded-3xl px-2 py-1">
-            <Button
-              className={`my-1! mr-2! ml-1! rounded-3xl! border-none px-4! py-2! shadow-sm outline-offset-1 focus-visible:outline! ${
-                isSimilaritySearchEnabled
-                  ? 'bg-background-color-3 dark:bg-dark-background-color-3 text-black!'
-                  : 'bg-background-color-1/50 text-font-color-highlight! hover:bg-background-color-1 focus-visible:bg-background-color-1 dark:bg-dark-background-color-1/50 dark:text-dark-font-color-highlight! dark:hover:bg-dark-background-color-1 dark:focus-visible:bg-dark-background-color-1'
-              }`}
-              iconName={isSimilaritySearchEnabled ? 'auto_fix' : 'auto_fix_off'}
-              tooltipLabel={t(
-                `searchPage.${
-                  isSimilaritySearchEnabled ? 'disablePredictiveSearch' : 'enablePredictiveSearch'
-                }`
-              )}
-              iconClassName="material-icons-round-outlined"
-              clickHandler={() => {
-                setPreference('isSimilaritySearchEnabled', !isSimilaritySearchEnabled);
-                navigate({
-                  search: (prev) => ({
-                    ...prev,
-                    isSimilaritySearchEnabled: !isSimilaritySearchEnabled
-                  })
-                });
-              }}
-            />
-            {/* SEARCH INPUT */}
-            <input
-              type="search"
-              name="search"
-              id="searchBar"
-              className="text-font-color-black placeholder:text-font-color-highlight dark:text-font-color-white dark:placeholder:text-dark-font-color-highlight h-full w-full border-2 border-[transparent] bg-[transparent] outline-hidden"
-              aria-label="Search"
-              placeholder={t('searchPage.searchForAnything')}
-              value={searchText}
-              onChange={(e) => updateSearchInput(e.currentTarget.value)}
-              onKeyDown={(e) => e.stopPropagation()}
-              // eslint-disable-next-line jsx-a11y/no-autofocus
-              autoFocus
-            />
+    <ScrollingTitleAreaContext.Provider value="search">
+      <MainContainer className="h-full! [scrollbar-gutter:stable] pb-0!" ref={searchContainerRef}>
+        <div className="search-controls-container">
+          <div className="search-input-container appear-from-bottom mb-4 flex items-center">
+            <div className="search-bar-container bg-background-color-2 dark:bg-dark-background-color-2 flex w-1/2 max-w-xl min-w-[25rem] items-center rounded-3xl px-2 py-1">
+              <Button
+                className={`my-1! mr-2! ml-1! rounded-3xl! border-none px-4! py-2! shadow-sm outline-offset-1 focus-visible:outline! ${
+                  isSimilaritySearchEnabled
+                    ? 'bg-background-color-3 dark:bg-dark-background-color-3 text-black!'
+                    : 'bg-background-color-1/50 text-font-color-highlight! hover:bg-background-color-1 focus-visible:bg-background-color-1 dark:bg-dark-background-color-1/50 dark:text-dark-font-color-highlight! dark:hover:bg-dark-background-color-1 dark:focus-visible:bg-dark-background-color-1'
+                }`}
+                iconName={isSimilaritySearchEnabled ? 'auto_fix' : 'auto_fix_off'}
+                tooltipLabel={t(
+                  `searchPage.${
+                    isSimilaritySearchEnabled ? 'disablePredictiveSearch' : 'enablePredictiveSearch'
+                  }`
+                )}
+                iconClassName="material-icons-round-outlined"
+                clickHandler={() => {
+                  setPreference('isSimilaritySearchEnabled', !isSimilaritySearchEnabled);
+                  navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      isSimilaritySearchEnabled: !isSimilaritySearchEnabled
+                    })
+                  });
+                }}
+              />
+              {/* SEARCH INPUT */}
+              <input
+                type="search"
+                name="search"
+                id="searchBar"
+                className="text-font-color-black placeholder:text-font-color-highlight dark:text-font-color-white dark:placeholder:text-dark-font-color-highlight h-full w-full border-2 border-[transparent] bg-[transparent] outline-hidden"
+                aria-label="Search"
+                placeholder={t('searchPage.searchForAnything')}
+                value={searchText}
+                onChange={(e) => updateSearchInput(e.currentTarget.value)}
+                onKeyDown={(e) => e.stopPropagation()}
+                // eslint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus
+              />
+            </div>
+            <span
+              className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight ml-4 cursor-help text-2xl"
+              title={t('searchPage.separateKeywords')}
+            >
+              help
+            </span>
           </div>
-          <span
-            className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight ml-4 cursor-help text-2xl"
-            title={t('searchPage.separateKeywords')}
-          >
-            help
-          </span>
+          {/* SEARCH FILTERS */}
+          <div className="search-filters-container mb-6">
+            <ul className="flex items-center">{filters}</ul>
+          </div>
         </div>
-        {/* SEARCH FILTERS */}
-        <div className="search-filters-container mb-6">
-          <ul className="flex items-center">{filters}</ul>
+        <div className="search-results-container relative h-full!">
+          {searchResults && (
+            <>
+              {/* MOST RELEVANT SEARCH RESULTS */}
+              <MostRelevantSearchResultsContainer searchResults={searchResults} />
+              {/* SONG SEARCH RESULTS */}
+              <SongSearchResultsContainer
+                songs={searchResults.songs}
+                searchInput={keyword}
+                isSimilaritySearchEnabled={isSimilaritySearchEnabled}
+              />
+              {/* ARTIST SEARCH RESULTS */}
+              <ArtistsSearchResultsContainer
+                artists={searchResults.artists}
+                searchInput={keyword}
+                noOfVisibleArtists={noOfArtists}
+                isSimilaritySearchEnabled={isSimilaritySearchEnabled}
+              />
+              {/* ALBUM SEARCH RESULTS */}
+              <AlbumSearchResultsContainer
+                albums={searchResults.albums}
+                searchInput={keyword}
+                noOfVisibleAlbums={noOfAlbums}
+                isSimilaritySearchEnabled={isSimilaritySearchEnabled}
+              />
+              {/* PLAYLIST SEARCH RESULTS */}
+              <PlaylistSearchResultsContainer
+                playlists={searchResults.playlists}
+                searchInput={keyword}
+                noOfVisiblePlaylists={noOfPlaylists}
+                isSimilaritySearchEnabled={isSimilaritySearchEnabled}
+              />
+              {/* GENRE SEARCH RESULTS */}
+              <GenreSearchResultsContainer
+                genres={searchResults.genres}
+                searchInput={keyword}
+                noOfVisibleGenres={noOfGenres}
+                isSimilaritySearchEnabled={isSimilaritySearchEnabled}
+              />
+              {/* NO SEARCH RESULTS PLACEHOLDER */}
+              <NoSearchResultsContainer
+                searchInput={keyword}
+                searchResults={searchResults}
+                updateSearchInput={updateSearchInput}
+              />
+            </>
+          )}
+          {/* SEARCH START PLACEHOLDER */}
+          <SearchStartPlaceholder
+            searchResults={searchResults}
+            searchInput={keyword}
+            updateSearchInput={updateSearchInput}
+          />
         </div>
-      </div>
-      <div className="search-results-container relative h-full!">
-        {searchResults && (
-          <>
-            {/* MOST RELEVANT SEARCH RESULTS */}
-            <MostRelevantSearchResultsContainer searchResults={searchResults} />
-            {/* SONG SEARCH RESULTS */}
-            <SongSearchResultsContainer
-              songs={searchResults.songs}
-              searchInput={keyword}
-              isSimilaritySearchEnabled={isSimilaritySearchEnabled}
-            />
-            {/* ARTIST SEARCH RESULTS */}
-            <ArtistsSearchResultsContainer
-              artists={searchResults.artists}
-              searchInput={keyword}
-              noOfVisibleArtists={noOfArtists}
-              isSimilaritySearchEnabled={isSimilaritySearchEnabled}
-            />
-            {/* ALBUM SEARCH RESULTS */}
-            <AlbumSearchResultsContainer
-              albums={searchResults.albums}
-              searchInput={keyword}
-              noOfVisibleAlbums={noOfAlbums}
-              isSimilaritySearchEnabled={isSimilaritySearchEnabled}
-            />
-            {/* PLAYLIST SEARCH RESULTS */}
-            <PlaylistSearchResultsContainer
-              playlists={searchResults.playlists}
-              searchInput={keyword}
-              noOfVisiblePlaylists={noOfPlaylists}
-              isSimilaritySearchEnabled={isSimilaritySearchEnabled}
-            />
-            {/* GENRE SEARCH RESULTS */}
-            <GenreSearchResultsContainer
-              genres={searchResults.genres}
-              searchInput={keyword}
-              noOfVisibleGenres={noOfGenres}
-              isSimilaritySearchEnabled={isSimilaritySearchEnabled}
-            />
-            {/* NO SEARCH RESULTS PLACEHOLDER */}
-            <NoSearchResultsContainer
-              searchInput={keyword}
-              searchResults={searchResults}
-              updateSearchInput={updateSearchInput}
-            />
-          </>
-        )}
-        {/* SEARCH START PLACEHOLDER */}
-        <SearchStartPlaceholder
-          searchResults={searchResults}
-          searchInput={keyword}
-          updateSearchInput={updateSearchInput}
-        />
-      </div>
-    </MainContainer>
+      </MainContainer>
+    </ScrollingTitleAreaContext.Provider>
   );
 }
