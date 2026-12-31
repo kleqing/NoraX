@@ -1,4 +1,5 @@
 import { DEFAULT_EQUALIZER_PRESET } from '@common/userSettingsDefaults';
+import { useQuery } from '@tanstack/react-query';
 import {
   type ReactNode,
   useContext,
@@ -11,9 +12,9 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../../contexts/AppUpdateContext';
-import { useUserPreferences } from '../../../hooks/useUserPreferences';
 import i18n from '../../../i18n';
 import { equalizerBandHertzData, equalizerPresetsData } from '../../../other/equalizerData';
+import { userPreferencesQuery } from '../../../queries/userPreferences';
 import { isDataChanged } from '../../../utils/hasDataChanged';
 import Button from '../../Button';
 import Dropdown from '../../Dropdown';
@@ -76,7 +77,7 @@ const getPresetName = (equalizer: Equalizer): string => {
 
 const EqualizerSettings = () => {
   const { updateEqualizerOptions } = useContext(AppUpdateContext);
-  const { equalizerPreset } = useUserPreferences();
+  const { data: equalizerPreset } = useQuery(userPreferencesQuery.equalizerPreset);
   const { t } = useTranslation();
 
   const [content, dispatch] = useReducer(reducer, DEFAULT_EQUALIZER_PRESET);

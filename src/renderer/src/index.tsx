@@ -4,6 +4,7 @@ import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import i18n from './i18n';
+import { configureQueryCache } from './queries/cachePolicy';
 import { settingsQuery } from './queries/settings';
 import { userPreferencesQuery } from './queries/userPreferences';
 // Import the generated route tree
@@ -35,12 +36,12 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false, // default: true
-      // Temporary cold-data test. Scroll positions live outside React Query.
       staleTime: 0,
-      gcTime: 0
+      gcTime: 5 * 60_000
     }
   }
 });
+configureQueryCache(queryClient);
 
 const history = createHashHistory();
 const stopTrackingScroll = trackScrollNavigation(history, Boolean(previousRuntime));

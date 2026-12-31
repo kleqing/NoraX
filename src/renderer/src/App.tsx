@@ -26,7 +26,6 @@ import { usePlayerNavigation } from './hooks/usePlayerNavigation';
 import { usePromptMenu } from './hooks/usePromptMenu';
 import { useQueueManagement } from './hooks/useQueueManagement';
 import { useUpNextPopup } from './hooks/useUpNextPopup';
-import { useUserPreferences } from './hooks/useUserPreferences';
 import { useWindowManagement } from './hooks/useWindowManagement';
 
 // ? PROMPTS
@@ -100,10 +99,6 @@ export default function App() {
   // Context menu hook handles right-click menu state and visibility
   // Note: Global click listener is now handled automatically inside the hook
   const { updateContextMenuData } = useContextMenu();
-
-  // ? INITIALIZE USER PREFERENCES
-  // User preferences hook loads keyboard shortcuts, equalizer preset, and ignored items from database
-  useUserPreferences();
 
   // ? INITIALIZE KEYBOARD SHORTCUTS
   // Keyboard shortcuts hook handles all keyboard shortcuts and their actions
