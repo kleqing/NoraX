@@ -39,7 +39,13 @@ The currently open Settings-only profile is `.uat-scroll/settings-paint-20270101
 with an intentionally empty library; earlier profiles and the original DB were preserved.
 Typecheck, warning-free lint, format and build pass; tests are 406 pass / 14 missing
 audio-fixture failures. Full performance acceptance is still pending.
-Work remains on `dev` for now.
+The accumulated work is now split into five commits on
+`fix/library-performance-followups`. The subsequent
+[Folder Back and artist artwork follow-up](norax-folder-artwork-followup.md)
+records the real-profile `npm run dev` session, the 166-song Folder detail fix and
+agent checks, plus artwork dependencies and proposed TODO placement for #4/#10/#10b.
+The real app now remains open for user retest; the earlier Settings-only profile
+description above is historical. No music files were modified or deleted.
 
 ## #15 — Similar Tracks synchronization
 
@@ -74,7 +80,8 @@ Playlist/Album/Genre/Search preferences and hover/focus activation for cards.
 ## Related accepted follow-ups
 
 - Listening Activity defaults to 12 months and supports 7 days or weeks in the current month.
-- Settings defers distant sections; query invalidations are deduplicated per IPC batch.
+- Settings now mounts all controls on entry; Storage data work alone waits for
+  proximity. Query invalidations are deduplicated per IPC batch.
 - Folder selection uses the themed scrollbar; playlist import supports multiple files.
 - UAT tools use an isolated profile or renderer-only metadata fixtures, with generated data excluded from Git.
 
