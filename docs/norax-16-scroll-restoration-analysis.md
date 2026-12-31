@@ -1,5 +1,11 @@
 # #16 — Phân tích Navigation Scroll Restoration
 
+> **Trạng thái hiện tại (2026-12-31): Done — UAT đã pass.** Nội dung bên dưới là
+> phân tích và các phương án thử ở thời điểm trước triển khai; không dùng làm
+> checklist tồn đọng hay mô tả source hiện tại. Phạm vi cuối cùng và trạng thái
+> xem [norax-task-status.md](norax-task-status.md); hướng dẫn thử danh sách dài
+> xem [norax-detail-scroll-uat.md](norax-detail-scroll-uat.md).
+
 ## 1. Phạm vi và kết luận
 
 Tài liệu phân tích hành vi cuộn khi điều hướng trong NoraX. Chưa triển khai giải pháp và chưa thay đổi source ứng dụng trong lượt phân tích này.
