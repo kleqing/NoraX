@@ -3,6 +3,44 @@
 Last reconciled: 2026-12-31, against the referenced implementation chat,
 the current working tree, and the user's final UAT acceptance.
 
+The subsequent [dev branch integration audit](norax-dev-branch-audit.md) found
+all seven current feature/fix/backup branches included in `dev` at `93ba59dd`.
+No missing branch commits were found; the temporary data-cache disable is intentional.
+
+## Current investigation — Songs / Settings scroll performance
+
+**Songs accepted as smooth; library/Settings follow-up ready for user retest.** The user reports first-pass
+scroll stutter in Songs and intermittent Settings stutter. The
+[performance analysis](norax-scroll-performance-analysis.md) documents current cache
+policy, row mount work, deferred Settings layout/query work, automatic Storage scans,
+proposed fixes and measurements. The subsequent
+[implementation and UAT notes](norax-scroll-performance-implementation.md) cover
+bounded cache retention/invalidation, idle Settings preparation, automatic Storage
+generation near the viewport, bounded traversal, focused preferences and lighter card/menu work.
+The follow-up removes Settings content visibility, fixes idle-budget starvation on
+high-refresh displays, windows Album cards and extends memoization/lazy menus to other
+library cards. Live agent UAT checked four library pages, exact Back offsets at two
+window sizes, wheel input, menu counts, Search/Folder and automatic/cached Metrics.
+The 2027-01-01 follow-up changes Metrics to one automatic scan per app session,
+with a main-process cache surviving renderer reloads and explicit Refresh for rescans.
+Playlist detail now memoizes retained row contents and disconnects restoration-only
+observers after completion. Profiler call counts and native thumb dragging were checked;
+the user's subjective smoothness retest remains pending.
+The old `.uat-scroll/user-data` failed to reopen with a PGlite checkpoint error and
+was preserved without repair/deletion. Current live tests use
+`.uat-scroll/playlist-detail-session-20270101` with 100 silent fixture songs and one
+playlist. The original DB was untouched. The replacement UAT app remains open.
+The latest Settings follow-up removes deferred mounting and empty height placeholders
+entirely after the user still reported black areas. All controls render on page entry;
+only Storage's data work waits for viewport proximity. The Settings entrance animation
+no longer retains a transform afterward. Fresh-profile frame and screenshot checks
+showed content at first entry, mid-scroll and the bottom; the user's retest is pending.
+The currently open Settings-only profile is `.uat-scroll/settings-paint-20270101`,
+with an intentionally empty library; earlier profiles and the original DB were preserved.
+Typecheck, warning-free lint, format and build pass; tests are 406 pass / 14 missing
+audio-fixture failures. Full performance acceptance is still pending.
+Work remains on `dev` for now.
+
 ## #15 — Similar Tracks synchronization
 
 **Done — implementation accepted and already merged into dev.** Playing a similar track or Play all navigates to the successfully
@@ -43,6 +81,8 @@ Playlist/Album/Genre/Search preferences and hover/focus activation for cards.
 ## Explicit remaining limits
 
 - #13 hide-scrollbars remains historically half-done; this acceptance does not claim a new full performance benchmark for that preference.
-- Query data caching remains temporarily disabled as the user requested; scroll snapshots are stored separately. Re-enabling cache is a separate decision.
+- Query caching has been re-enabled in the current performance follow-up: five-minute
+  inactive retention, 30-second local-data freshness, and settings freshness driven by
+  invalidation. Scroll snapshots remain independent. Performance UAT is pending.
 - #3's general dropdown redesign, #4 ListenBrainz removal, #8b direct tag writing,
   #10 Biography/#10b MBID resolver and #14 DSP upgrades are not implemented here.
