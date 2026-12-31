@@ -15,10 +15,10 @@ const ListeningActivityBar = (props: Props) => {
     <div className="relative flex h-full flex-col items-center justify-end">
       <div className="bg-seekbar-track-background-color/20 dark:bg-dark-seekbar-track-background-color flex h-full items-end rounded-2xl">
         <div
-          className="bg-font-color-highlight dark:bg-dark-font-color-highlight order-1 w-[10px] rounded-2xl transition-[height] delay-200 duration-300 ease-in-out"
+          className="bg-font-color-highlight dark:bg-dark-font-color-highlight order-1 w-[10px] rounded-2xl transition-[height] duration-200 ease-in-out"
           style={{
             height: `${noOfListens === 0 ? '10px' : `${(noOfListens / maxNoOfListens) * 90}%`}`,
-            transitionDelay: `${index * 50 + 500}`
+            transitionDelay: `${index * 15}ms`
           }}
           title={t('songInfoPage.listensCount', {
             count: noOfListens
