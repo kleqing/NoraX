@@ -1,5 +1,11 @@
 import { createMutationKeys, createQueryKeys } from '@lukemorales/query-key-factory';
 
+export async function fetchStorageMetrics(forceRefresh = false) {
+  const metrics = await window.api.storageData.getStorageUsage(forceRefresh);
+  if (!metrics) throw new Error('Storage metrics could not be generated');
+  return metrics;
+}
+
 export const settingsQuery = createQueryKeys('settings', {
   all: {
     queryKey: null,
@@ -7,7 +13,7 @@ export const settingsQuery = createQueryKeys('settings', {
   },
   storageMetrics: {
     queryKey: null,
-    queryFn: async () => window.api.storageData.getStorageUsage()
+    queryFn: () => fetchStorageMetrics()
   },
   listenBrainzSessionStatus: {
     queryKey: null,

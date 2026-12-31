@@ -1,22 +1,36 @@
-import { settingsQuery } from '@renderer/queries/settings';
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, type CSSProperties } from 'react';
+import { fetchStorageMetrics, settingsQuery } from '@renderer/queries/settings';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useContext, useMemo, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import calculateElapsedTime from '../../../utils/calculateElapsedTime';
 import parseByteSizes from '../../../utils/parseByteSizes';
 import Button from '../../Button';
+import { SettingsSectionViewportContext } from '../SettingsSectionViewportContext';
 import UnparsableSongsSection from './UnparsableSongsSection';
 
 const StorageSettings = () => {
   const { t } = useTranslation();
+  const nearViewport = useContext(SettingsSectionViewportContext);
+  const client = useQueryClient();
 
   const {
     data: storageMetrics,
-    isFetching,
-    isError,
-    refetch: refetchStorageMetrics
-  } = useQuery(settingsQuery.storageMetrics);
+    isFetching: isQueryFetching,
+    isError: isQueryError
+  } = useQuery({
+    ...settingsQuery.storageMetrics,
+    // Controls mount on page entry. Start the bounded async scan only as Storage
+    // approaches the viewport, then reuse results for the rest of the app session.
+    enabled: nearViewport
+  });
+  const refresh = useMutation({
+    mutationFn: () => fetchStorageMetrics(true),
+    onSuccess: (metrics) => client.setQueryData(settingsQuery.storageMetrics.queryKey, metrics)
+  });
+  const refetchStorageMetrics = () => refresh.mutateAsync();
+  const isFetching = isQueryFetching || refresh.isPending;
+  const isError = isQueryError || refresh.isError;
 
   const appStorageBarWidths = useMemo(() => {
     if (storageMetrics) {

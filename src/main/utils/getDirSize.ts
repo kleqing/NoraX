@@ -1,39 +1,45 @@
 import fs from 'fs/promises';
+import { setImmediate } from 'node:timers/promises';
 import path from 'path';
 
 import logger from '../logger';
 import { isAnErrorWithCode } from './isAnErrorWithCode';
-import isPathADir from './isPathADir';
 
-const getDirSize = async (dir: string) => {
-  try {
-    const files = await fs.readdir(dir, { withFileTypes: true });
+// Bound filesystem work even for large dependency/artwork directories. Do not
+// follow junctions/symlinks into other trees or back into a parent directory.
+const STAT_CONCURRENCY = 16;
 
-    const paths = files.map(async (file): Promise<number> => {
-      try {
-        const filepath = path.join(dir, file.name);
-
-        if (isPathADir(file)) return getDirSize(filepath);
-        if (file.isFile()) {
-          const { size } = await fs.stat(filepath);
-          return size;
-        }
-      } catch {
-        logger.error('Failed to calculate dir size of a directory.');
+const getDirSize = async (dir: string): Promise<number> => {
+  const pending = [dir];
+  let size = 0;
+  while (pending.length) {
+    const current = pending.pop()!;
+    try {
+      const files = await fs.readdir(current, { withFileTypes: true });
+      for (let start = 0; start < files.length; start += STAT_CONCURRENCY) {
+        const sizes = await Promise.all(
+          files.slice(start, start + STAT_CONCURRENCY).map(async (file) => {
+            const filepath = path.join(current, file.name);
+            if (file.isDirectory()) pending.push(filepath);
+            if (!file.isFile()) return 0;
+            try {
+              return (await fs.stat(filepath)).size;
+            } catch {
+              // Files can disappear while a cache or log is being cleaned.
+              return 0;
+            }
+          })
+        );
+        size += sizes.reduce((total, item) => total + item, 0);
+        await setImmediate();
       }
-      return 0;
-    });
-
-    const sizesOfPaths = await Promise.all(paths);
-    const flatSizes = sizesOfPaths.flat(Number.POSITIVE_INFINITY);
-    const reducedSizes = flatSizes.reduce((i, size) => i + size, 0);
-
-    return reducedSizes;
-  } catch (error) {
-    if (isAnErrorWithCode(error) && error.code === 'ENOENT') return 0;
-    logger.error('Failed to resolving promise to calculate dir size of a directory.');
-    return 0;
+    } catch (error) {
+      if (!isAnErrorWithCode(error) || error.code !== 'ENOENT') {
+        logger.error('Failed to calculate directory size.', { dir: current, error });
+      }
+    }
   }
+  return size;
 };
 
 export default getDirSize;
