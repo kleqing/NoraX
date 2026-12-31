@@ -45,7 +45,21 @@ export function useDataSync(): void {
 
   useEffect(() => {
     const noticeDataUpdateEvents = (_: unknown, dataEvents: DataUpdateEvent[]) => {
+      // A folder import can deliver many events for the same query family.
+      // Invalidate each family once per IPC batch to avoid repeated refetches.
+      const invalidations = new Map<string, readonly unknown[]>();
+      const invalidate = ({ queryKey }: { queryKey: readonly unknown[] }) => {
+        invalidations.set(JSON.stringify(queryKey), queryKey);
+      };
       for (const dataEvent of dataEvents) {
+        // Refresh library lists once a folder import finishes. Individual
+        // new-item events can arrive while an earlier query is still in flight.
+        if (dataEvent.dataType === 'userData/musicFolder') {
+          invalidate({ queryKey: albumQuery._def });
+          invalidate({ queryKey: genreQuery._def });
+          invalidate({ queryKey: artistQuery._def });
+          invalidate({ queryKey: songQuery._def });
+        }
         // Events that should invalidate the songs and home page queries.
         // The home page is co-invalidated with the song list because every
         // song-level change (artwork, palette, like, etc.) is also reflected
@@ -61,16 +75,16 @@ export function useDataSync(): void {
           'songs/dislikes'
         ];
         if (songAndHomeEvents.includes(dataEvent.dataType)) {
-          queryClient.invalidateQueries({ queryKey: songQuery._def });
-          queryClient.invalidateQueries({ queryKey: searchQuery.query._def });
-          queryClient.invalidateQueries({ queryKey: homeQuery._def });
+          invalidate({ queryKey: songQuery._def });
+          invalidate({ queryKey: searchQuery.query._def });
+          invalidate({ queryKey: homeQuery._def });
         }
 
         if (
           dataEvent.dataType === 'songs/unparsableSongs' ||
           dataEvent.dataType === 'songs/newSong'
         ) {
-          queryClient.invalidateQueries({ queryKey: settingsQuery.unparsableSongs.queryKey });
+          invalidate({ queryKey: settingsQuery.unparsableSongs.queryKey });
         }
 
         // History / Recently played events
@@ -81,8 +95,8 @@ export function useDataSync(): void {
           'songs/listeningData/skips'
         ];
         if (historyEvents.includes(dataEvent.dataType)) {
-          queryClient.invalidateQueries({ queryKey: homeQuery.recentlyPlayedSongs.queryKey });
-          queryClient.invalidateQueries({ queryKey: songQuery.history._def });
+          invalidate({ queryKey: homeQuery.recentlyPlayedSongs.queryKey });
+          invalidate({ queryKey: songQuery.history._def });
         }
 
         // Artist events
@@ -94,14 +108,14 @@ export function useDataSync(): void {
           'artists/newArtist'
         ];
         if (dataEvent.dataType === 'artists/artworks') {
-          queryClient.invalidateQueries({ queryKey: artistQuery.all._def });
-          queryClient.invalidateQueries({ queryKey: artistQuery.single._def });
-          queryClient.invalidateQueries({ queryKey: searchQuery.query._def });
-          queryClient.invalidateQueries({ queryKey: homeQuery._def });
+          invalidate({ queryKey: artistQuery.all._def });
+          invalidate({ queryKey: artistQuery.single._def });
+          invalidate({ queryKey: searchQuery.query._def });
+          invalidate({ queryKey: homeQuery._def });
         } else if (artistEvents.includes(dataEvent.dataType)) {
-          queryClient.invalidateQueries({ queryKey: artistQuery._def });
-          queryClient.invalidateQueries({ queryKey: searchQuery.query._def });
-          queryClient.invalidateQueries({ queryKey: homeQuery._def });
+          invalidate({ queryKey: artistQuery._def });
+          invalidate({ queryKey: searchQuery.query._def });
+          invalidate({ queryKey: homeQuery._def });
         }
 
         // Album events
@@ -112,8 +126,8 @@ export function useDataSync(): void {
           'albums/newAlbum'
         ];
         if (albumEvents.includes(dataEvent.dataType)) {
-          queryClient.invalidateQueries({ queryKey: albumQuery._def });
-          queryClient.invalidateQueries({ queryKey: searchQuery.query._def });
+          invalidate({ queryKey: albumQuery._def });
+          invalidate({ queryKey: searchQuery.query._def });
         }
 
         // Playlist events
@@ -126,9 +140,9 @@ export function useDataSync(): void {
           'playlists/deletedSong'
         ];
         if (playlistEvents.includes(dataEvent.dataType)) {
-          queryClient.invalidateQueries({ queryKey: playlistQuery._def });
-          queryClient.invalidateQueries({ queryKey: searchQuery.query._def });
-          queryClient.invalidateQueries({ queryKey: homeQuery._def });
+          invalidate({ queryKey: playlistQuery._def });
+          invalidate({ queryKey: searchQuery.query._def });
+          invalidate({ queryKey: homeQuery._def });
         }
 
         // Genre events
@@ -139,8 +153,8 @@ export function useDataSync(): void {
           'genres/deletedGenre'
         ];
         if (genreEvents.includes(dataEvent.dataType)) {
-          queryClient.invalidateQueries({ queryKey: genreQuery._def });
-          queryClient.invalidateQueries({ queryKey: searchQuery.query._def });
+          invalidate({ queryKey: genreQuery._def });
+          invalidate({ queryKey: searchQuery.query._def });
         }
 
         // Settings events. Theme changes are applied optimistically in the renderer
@@ -154,12 +168,15 @@ export function useDataSync(): void {
           'settings/preferences'
         ];
         if (settingEvents.includes(dataEvent.dataType)) {
-          queryClient.invalidateQueries({ queryKey: settingsQuery._def });
+          invalidate({ queryKey: settingsQuery._def });
 
           if (dataEvent.dataType === 'userData/recentSearches') {
-            queryClient.invalidateQueries({ queryKey: searchQuery.recentResults.queryKey });
+            invalidate({ queryKey: searchQuery.recentResults.queryKey });
           }
         }
+      }
+      for (const queryKey of invalidations.values()) {
+        void queryClient.invalidateQueries({ queryKey });
       }
     };
 

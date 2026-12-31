@@ -150,12 +150,12 @@ const AddMusicFoldersPrompt = (props: Props) => {
 
   const isAddFolderButtonDisabled = selectedNoOfParentFolders === 0;
   return (
-    <div className="">
+    <div className="add-music-folders-prompt">
       <div className="title-container text-font-color-highlight dark:text-dark-font-color-highlight mb-4 flex items-center text-3xl font-medium">
         <span className="material-icons-round-outlined mr-2 text-4xl">create_new_folder</span>{' '}
         {t('addMusicFoldersPrompt.title')}
       </div>
-      <div className="mt-8">
+      <div className="folder-selection-list mt-8">
         {folderComponents.length > 0 ? (
           folderComponents
         ) : (

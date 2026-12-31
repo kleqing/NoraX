@@ -190,6 +190,40 @@ html {
   background-color: hsl(var(--background-color-3));
 }
 
+.folder-selection-list {
+  max-height: 50vh;
+  overflow: auto;
+  padding-right: 0.5rem;
+  scrollbar-gutter: stable;
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+
+.folder-selection-list::-webkit-scrollbar {
+  width: 10px;
+  background: hsl(var(--background-color-1));
+}
+
+.folder-selection-list::-webkit-scrollbar-track {
+  background: hsl(var(--background-color-1));
+  box-shadow: none;
+}
+
+.folder-selection-list::-webkit-scrollbar-thumb {
+  background: hsl(var(--scrollbar-thumb-background-color) / 0.65);
+  border: 2px solid hsl(var(--background-color-1));
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.folder-selection-list::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--scrollbar-thumb-background-color));
+}
+
+.folder-selection-list::-webkit-scrollbar-button {
+  display: none;
+}
+
 /* ? HIDE SCROLLBARS PREFERENCE STYLES */
 html.hide-scrollbars {
   /* Keep wheel/keyboard scrolling on the native fast path instead of CSS-driven
@@ -199,7 +233,8 @@ html.hide-scrollbars {
 }
 
 html.hide-scrollbars,
-html.hide-scrollbars * {
+html.hide-scrollbars *,
+html.hide-scrollbars .folder-selection-list {
   scrollbar-width: none;
 }
 
