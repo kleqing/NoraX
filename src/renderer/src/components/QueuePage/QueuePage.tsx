@@ -6,7 +6,7 @@ import MainContainer from '@renderer/components/MainContainer';
 import Song from '@renderer/components/SongsPage/Song';
 import VirtualizedList from '@renderer/components/VirtualizedList';
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
-import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
+import usePageEntrance from '@renderer/hooks/usePageEntrance';
 import useSelectAllHandler from '@renderer/hooks/useSelectAllHandler';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { queryClient } from '@renderer/index';
@@ -14,7 +14,7 @@ import { queueQuery } from '@renderer/queries/queue';
 import { songQuery } from '@renderer/queries/songs';
 import { store } from '@renderer/store/store';
 import calculateTimeFromSeconds from '@renderer/utils/calculateTimeFromSeconds';
-import { shouldRestoreScroll } from '@renderer/utils/scrollNavigation';
+import { waitForQueueLayout } from '@renderer/utils/waitForQueueLayout';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
@@ -22,6 +22,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -29,6 +30,16 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type VirtuosoHandle } from 'react-virtuoso';
+
+// Keep the item component type stable when the page reveals or queue metadata
+// updates. An inline Item component remounts every visible draggable row.
+const queueListComponents = {
+  Item: ({ children, ...props }: { children?: ReactNode }) => (
+    <div {...props} className="height-preserving-container">
+      {children}
+    </div>
+  )
+};
 
 /**
  * Render the main-player queue page, including header controls, queue metadata, and a virtualized,
@@ -69,6 +80,7 @@ export default function QueuePage() {
       queueType: queue.metadata?.queueType ?? 'songs',
       id: queue.metadata?.queueId ?? ''
     }),
+    refetchOnMount: false,
     select: (data): QueueInfo | undefined => {
       if (data) {
         if (queue.metadata?.queueType === 'songs')
@@ -86,19 +98,30 @@ export default function QueuePage() {
     }
   });
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const queueScroller = useRef<HTMLElement | null>(null);
+  const [rowsReady, setRowsReady] = useState(false);
+  usePageEntrance(pageRef, rowsReady);
 
   const ListRef = useRef<VirtuosoHandle>(null);
-  const [queueScroller, setQueueScroller] = useState<HTMLElement | null>(null);
-  const queueScrollerRef = useMemo(() => ({ current: queueScroller }), [queueScroller]);
-  const [listHeight, setListHeight] = useState(0);
-  const scrollRestored = useDetailPageScroll(
-    '/main-player/queue',
-    queueScrollerRef,
-    !!queuedSongs?.length && listHeight + 1 >= queuedSongs.length * 60,
-    '/main-player/queue',
-    true
-  );
-  const restoringHistoryEntry = useRef(shouldRestoreScroll());
+  const currentSongIndex =
+    queuedSongs?.findIndex((song) => song.songId === currentSongData.songId) ?? -1;
+  // Queue opens at the current song on every visit, including Back/Forward.
+  // Virtuoso positions its initial window before revealing the list; there is
+  // no competing history restoration or delayed jump after the page appears.
+  const initialQueueLocation = useRef<{ index: number; align: 'center' } | null>(null);
+  if (!initialQueueLocation.current && queuedSongs?.length) {
+    initialQueueLocation.current = { index: Math.max(0, currentSongIndex), align: 'center' };
+  }
+  useLayoutEffect(() => {
+    if (rowsReady || !queueInfo || (currentQueue.length && !queuedSongs)) return;
+    return waitForQueueLayout(
+      () => queueScroller.current,
+      queuedSongs?.length ?? 0,
+      initialQueueLocation.current?.index ?? 0,
+      () => setRowsReady(true)
+    );
+  }, [rowsReady, queueInfo, queuedSongs, currentQueue.length]);
 
   const selectAllHandler = useSelectAllHandler(queuedSongs || [], 'songs', 'songId');
 
@@ -116,19 +139,13 @@ export default function QueuePage() {
   };
 
   const centerCurrentlyPlayingSong = useCallback(() => {
-    const index = currentQueue.indexOf(currentSongData.songId);
-    if (ListRef && index >= 0) ListRef.current?.scrollToIndex({ index, align: 'center' });
-  }, [currentSongData.songId, currentQueue]);
+    if (currentSongIndex >= 0)
+      ListRef.current?.scrollToIndex({ index: currentSongIndex, align: 'center' });
+  }, [currentSongIndex]);
 
   useEffect(() => {
-    // Back/Forward restores the user's position. Enabling auto-scroll or
-    // pressing the center button still explicitly follows the playing song.
-    if (restoringHistoryEntry.current && !isAutoScrolling) return;
-    const timeOutId = setTimeout(() => centerCurrentlyPlayingSong(), 1000);
-
-    return () => {
-      if (timeOutId) clearTimeout(timeOutId);
-    };
+    // Manual scrolling remains untouched unless the user opts into following.
+    if (isAutoScrolling) centerCurrentlyPlayingSong();
   }, [centerCurrentlyPlayingSong, isAutoScrolling]);
 
   const moreOptionsContextMenuItems = useMemo(
@@ -159,9 +176,61 @@ export default function QueuePage() {
     [queue.position, queuedSongs]
   );
 
+  const renderQueueSong = useCallback(
+    (index: number, song: SongData) => (
+      <Draggable draggableId={String(song.songId)} index={index} key={song.songId}>
+        {(provided) => {
+          const { multipleSelections: songIds } = multipleSelectionsData;
+          const isMultipleSelectionsEnabled =
+            multipleSelectionsData.selectionType === 'songs' &&
+            multipleSelectionsData.multipleSelections.length !== 1;
+          return (
+            <Song
+              provided={provided}
+              key={`${song.songId}-${index}`}
+              isDraggable
+              index={index}
+              ref={provided.innerRef}
+              isIndexingSongs={preferences?.isSongIndexingEnabled}
+              {...song}
+              trackNo={undefined}
+              selectAllHandler={selectAllHandler}
+              additionalContextMenuItems={[
+                {
+                  label: t('common.removeFromQueue'),
+                  iconName: 'remove_circle_outline',
+                  handlerFunction: () => {
+                    updateQueueData(
+                      undefined,
+                      currentQueue.filter((id) =>
+                        isMultipleSelectionsEnabled ? !songIds.includes(id) : id !== song.songId
+                      )
+                    );
+                    toggleMultipleSelections(false);
+                  }
+                }
+              ]}
+            />
+          );
+        }}
+      </Draggable>
+    ),
+    [
+      multipleSelectionsData,
+      preferences?.isSongIndexingEnabled,
+      selectAllHandler,
+      t,
+      updateQueueData,
+      currentQueue,
+      toggleMultipleSelections
+    ]
+  );
+
   return (
     <MainContainer
-      className="current-queue-container appear-from-bottom relative h-full! overflow-hidden pb-0!"
+      ref={pageRef}
+      style={rowsReady ? undefined : { opacity: 0, pointerEvents: 'none' }}
+      className="current-queue-container relative h-full! overflow-hidden pb-0!"
       focusable
       onKeyDown={(e) => {
         if (e.ctrlKey && e.key === 'a') {
@@ -290,8 +359,7 @@ export default function QueuePage() {
             </div>
           )}
           <div
-            className={`songs-container overflow-auto ${scrollRestored ? 'appear-from-bottom' : ''} ${queuedSongs && queuedSongs?.length > 0 ? 'h-full' : 'h-0'}`}
-            style={{ visibility: scrollRestored ? 'visible' : 'hidden' }}
+            className={`songs-container min-h-0 overflow-hidden ${queuedSongs?.length ? 'flex-1' : 'h-0'}`}
           >
             {queuedSongs && queuedSongs.length > 0 && (
               // $ Enabling StrictMode throws an error in the CurrentQueuePage when using react-beautiful-dnd for drag and drop.
@@ -328,66 +396,14 @@ export default function QueuePage() {
                     <VirtualizedList
                       data={queuedSongs}
                       fixedItemHeight={60}
-                      onTotalListHeightChanged={setListHeight}
+                      initialTopMostItemIndex={initialQueueLocation.current ?? undefined}
                       ref={ListRef}
                       scrollerRef={(element) => {
-                        setQueueScroller(element instanceof HTMLElement ? element : null);
+                        queueScroller.current = element instanceof HTMLElement ? element : null;
                         droppableProvided.innerRef(element instanceof HTMLElement ? element : null);
                       }}
-                      components={{
-                        Item: ({ children, ...props }: { children?: ReactNode }) => (
-                          <div {...props} className="height-preserving-container">
-                            {children}
-                          </div>
-                        )
-                      }}
-                      itemContent={(index, song) => {
-                        return (
-                          <Draggable
-                            draggableId={String(song.songId)}
-                            index={index}
-                            key={song.songId}
-                          >
-                            {(provided) => {
-                              const { multipleSelections: songIds } = multipleSelectionsData;
-                              const isMultipleSelectionsEnabled =
-                                multipleSelectionsData.selectionType === 'songs' &&
-                                multipleSelectionsData.multipleSelections.length !== 1;
-
-                              return (
-                                <Song
-                                  provided={provided}
-                                  key={`${song.songId}-${index}`}
-                                  isDraggable
-                                  index={index}
-                                  ref={provided.innerRef}
-                                  isIndexingSongs={preferences?.isSongIndexingEnabled}
-                                  {...song}
-                                  trackNo={undefined}
-                                  selectAllHandler={selectAllHandler}
-                                  additionalContextMenuItems={[
-                                    {
-                                      label: t('common.removeFromQueue'),
-                                      iconName: 'remove_circle_outline',
-                                      handlerFunction: () => {
-                                        updateQueueData(
-                                          undefined,
-                                          currentQueue.filter((id) =>
-                                            isMultipleSelectionsEnabled
-                                              ? !songIds.includes(id)
-                                              : id !== song.songId
-                                          )
-                                        );
-                                        toggleMultipleSelections(false);
-                                      }
-                                    }
-                                  ]}
-                                />
-                              );
-                            }}
-                          </Draggable>
-                        );
-                      }}
+                      components={queueListComponents}
+                      itemContent={renderQueueSong}
                     />
                   )}
                 </Droppable>
