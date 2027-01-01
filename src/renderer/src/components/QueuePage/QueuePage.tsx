@@ -19,6 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 import {
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -40,6 +41,52 @@ const queueListComponents = {
     </div>
   )
 };
+
+// Virtuoso asks for overlapping rows again as its window advances. Keep the
+// draggable subtree and its menu stable until the row's actual inputs change.
+const QueueSongRow = memo(function QueueSongRow({
+  song,
+  index,
+  isIndexingSongs,
+  selectAllHandler,
+  removeLabel,
+  onRemove
+}: {
+  song: SongData;
+  index: number;
+  isIndexingSongs: boolean;
+  selectAllHandler: (upToId?: number) => void;
+  removeLabel: string;
+  onRemove: (songId: number) => void;
+}) {
+  const menuItems = useMemo(
+    () => [
+      {
+        label: removeLabel,
+        iconName: 'remove_circle_outline',
+        handlerFunction: () => onRemove(song.songId)
+      }
+    ],
+    [removeLabel, onRemove, song.songId]
+  );
+  return (
+    <Draggable draggableId={String(song.songId)} index={index}>
+      {(provided) => (
+        <Song
+          provided={provided}
+          isDraggable
+          index={index}
+          ref={provided.innerRef}
+          isIndexingSongs={isIndexingSongs}
+          {...song}
+          trackNo={undefined}
+          selectAllHandler={selectAllHandler}
+          additionalContextMenuItems={menuItems}
+        />
+      )}
+    </Draggable>
+  );
+});
 
 /**
  * Render the main-player queue page, including header controls, queue metadata, and a virtualized,
@@ -128,13 +175,9 @@ export default function QueuePage() {
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return undefined;
 
-    // Directly manipulate PlayerQueue instead of creating a new array
-    const updatedQueue = Array.from(currentQueue);
-    const [item] = updatedQueue.splice(result.source.index, 1);
-    updatedQueue.splice(result.destination.index, 0, item);
-
-    // Single call to updateQueueData
-    updateQueueData(undefined, updatedQueue, undefined, false, true);
+    // Preserve the current song, position and queue metadata. Replacing the
+    // queue here resets its position even though the user only moved a row.
+    void window.api.playback.reorderQueue(result.source.index, result.destination.index);
     return undefined;
   };
 
@@ -176,54 +219,34 @@ export default function QueuePage() {
     [queue.position, queuedSongs]
   );
 
+  const removeQueueSong = useCallback(
+    (songId: number) => {
+      const { multipleSelections: songIds } = multipleSelectionsData;
+      const removeSelected =
+        multipleSelectionsData.selectionType === 'songs' && songIds.length !== 1;
+      updateQueueData(
+        undefined,
+        currentQueue.filter((id) => (removeSelected ? !songIds.includes(id) : id !== songId))
+      );
+      toggleMultipleSelections(false);
+    },
+    [multipleSelectionsData, currentQueue, updateQueueData, toggleMultipleSelections]
+  );
+
+  const removeLabel = t('common.removeFromQueue');
   const renderQueueSong = useCallback(
     (index: number, song: SongData) => (
-      <Draggable draggableId={String(song.songId)} index={index} key={song.songId}>
-        {(provided) => {
-          const { multipleSelections: songIds } = multipleSelectionsData;
-          const isMultipleSelectionsEnabled =
-            multipleSelectionsData.selectionType === 'songs' &&
-            multipleSelectionsData.multipleSelections.length !== 1;
-          return (
-            <Song
-              provided={provided}
-              key={`${song.songId}-${index}`}
-              isDraggable
-              index={index}
-              ref={provided.innerRef}
-              isIndexingSongs={preferences?.isSongIndexingEnabled}
-              {...song}
-              trackNo={undefined}
-              selectAllHandler={selectAllHandler}
-              additionalContextMenuItems={[
-                {
-                  label: t('common.removeFromQueue'),
-                  iconName: 'remove_circle_outline',
-                  handlerFunction: () => {
-                    updateQueueData(
-                      undefined,
-                      currentQueue.filter((id) =>
-                        isMultipleSelectionsEnabled ? !songIds.includes(id) : id !== song.songId
-                      )
-                    );
-                    toggleMultipleSelections(false);
-                  }
-                }
-              ]}
-            />
-          );
-        }}
-      </Draggable>
+      <QueueSongRow
+        key={song.songId}
+        song={song}
+        index={index}
+        isIndexingSongs={preferences.isSongIndexingEnabled}
+        selectAllHandler={selectAllHandler}
+        removeLabel={removeLabel}
+        onRemove={removeQueueSong}
+      />
     ),
-    [
-      multipleSelectionsData,
-      preferences?.isSongIndexingEnabled,
-      selectAllHandler,
-      t,
-      updateQueueData,
-      currentQueue,
-      toggleMultipleSelections
-    ]
+    [preferences.isSongIndexingEnabled, selectAllHandler, removeLabel, removeQueueSong]
   );
 
   return (

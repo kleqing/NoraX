@@ -131,7 +131,10 @@ Playlist/Album/Genre/Search preferences and hover/focus activation for cards.
 
 ## Explicit remaining limits
 
-- #13 hide-scrollbars remains historically half-done; this acceptance does not claim a new full performance benchmark for that preference.
+- #13 implementation and agent UAT are complete in the subsequent
+  [hide-scrollbars verification](norax-hide-scrollbars-uat.md). The older
+  half-done notes are historical. User retest of that batch and installer-wide
+  qualification are distinct from the recorded session measurements.
 - Query caching has been re-enabled in the current performance follow-up: five-minute
   inactive retention, 30-second local-data freshness, and settings freshness driven by
   invalidation. Scroll snapshots remain independent. Performance UAT is pending.

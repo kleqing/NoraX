@@ -258,9 +258,11 @@ html.hide-scrollbars {
 }
 
 html.hide-scrollbars,
-html.hide-scrollbars *,
-html.hide-scrollbars .folder-selection-list {
+html.hide-scrollbars * {
   scrollbar-width: none;
+  /* Cover inline gutters used by virtualized lists/card rows as well as the
+     utility classes. Hiding the scrollbar must not reserve an empty lane. */
+  scrollbar-gutter: auto !important;
 }
 
 @supports not (scrollbar-width: none) {
@@ -271,10 +273,6 @@ html.hide-scrollbars .folder-selection-list {
     height: 0 !important;
     background: transparent !important;
   }
-}
-
-html.hide-scrollbars [class*='scrollbar-gutter'] {
-  scrollbar-gutter: auto !important;
 }
 
 /* ? MATERIAL SYMBOLS STYLES */
