@@ -111,6 +111,10 @@ export function useKeyboardShortcuts(dependencies: KeyboardShortcutDependencies)
 
   const manageKeyboardShortcuts = useCallback(
     (e: KeyboardEvent) => {
+      // Widgets such as keyboard drag-and-drop already own handled keys.
+      // Do not also apply playback/volume shortcuts to those same events.
+      if (e.defaultPrevented) return;
+
       const shortcuts = resolveShortcuts(shortcutOverrides).flatMap(
         (category) => category.shortcuts
       );
