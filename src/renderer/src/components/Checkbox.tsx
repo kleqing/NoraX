@@ -56,23 +56,20 @@ const Checkbox = memo((props: CheckboxProp) => {
         disabled={isDisabled}
         onChange={(e) => checkedStateUpdateFunction(e.currentTarget.checked)}
       />
-      <label
+      <span
+        aria-hidden="true"
         className={`checkmark border-font-color-highlight peer-checked:bg-font-color-highlight dark:border-dark-font-color-highlight dark:peer-checked:bg-dark-font-color-highlight flex h-5 w-5 cursor-pointer items-center justify-center rounded-md border-2 bg-transparent shadow-lg ${
           isDisabled && 'cursor-not-allowed!'
         }`}
-        htmlFor={id}
       >
         <span className="material-icons-round icon text-font-color-white dark:text-font-color-black text-xl opacity-0">
           check
         </span>
-      </label>
+      </span>
       {labelContent && (
-        <label
-          htmlFor={id}
-          className={`info ml-4 cursor-pointer ${isDisabled && 'cursor-not-allowed!'}`}
-        >
+        <span className={`info ml-4 cursor-pointer ${isDisabled && 'cursor-not-allowed!'}`}>
           {labelContent}
-        </label>
+        </span>
       )}
     </label>
   );

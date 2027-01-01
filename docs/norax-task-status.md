@@ -13,6 +13,27 @@ parked/skipped/proposed statuses. Completing one batch does not finish the roadm
 mark completion using implementation and the required verification/acceptance.
 Keep those three documents updated locally, uncommitted, and out of new ignore rules.
 
+## Accepted follow-up — compact Scrolling titles settings
+
+Prepared after the accepted #18 commit `56770954` on `feat/themed-tooltips`.
+The user accepted this layout UAT on 2027-01-01 and authorized commit, push and
+merge into `dev`, together with the themed-tooltip batch.
+
+- Uses the shared Checkbox component, matching the other preference controls.
+  Replaces the wide bordered card and pill borders with a compact, borderless
+  fieldset: Player on one row, four area choices below (two columns when narrow).
+- Display labels are capitalized independently of lowercase storage keys;
+  previously selected areas remain independent from the Player switch.
+- Shared Checkbox visual children use spans instead of nested labels, so clicking
+  the text performs one toggle/save; keyboard activation is retained.
+- Validation: 72 targeted tests / 13 files, typecheck/lint/format passed. Windows
+  preview checked the compact group in light/dark and toggled/restored Player by
+  clicking both the box and its text. The user accepted this layout.
+- Opening the existing profile hit `PGlite failed to initialize properly` with
+  `could not locate a valid checkpoint record`. No DB repair/reset was attempted.
+  Live layout checks instead use `.uat-scroll/preferences-layout-20270101`, a
+  fresh empty profile, left open at Settings → Preferences for user retest.
+
 ## Accepted batch — #18 themed tooltips
 
 Implemented from `dev` after the #13 merge (`c0235d67`). The user accepted #18
