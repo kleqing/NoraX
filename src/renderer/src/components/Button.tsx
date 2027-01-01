@@ -14,6 +14,7 @@ export interface ButtonProps {
   label?: string;
   labelContent?: React.ReactNode;
   ariaLabel?: string;
+  ariaPressed?: boolean;
   iconName?: string;
   className?: string;
   iconClassName?: string;
@@ -40,6 +41,7 @@ const Button = memo((props: ButtonProps) => {
   const {
     id,
     ariaLabel,
+    ariaPressed,
     className,
     iconName,
     iconClassName,
@@ -113,6 +115,7 @@ const Button = memo((props: ButtonProps) => {
       }}
       title={tooltipLabel || label}
       aria-label={ariaLabel}
+      aria-pressed={ariaPressed}
       disabled={isButtonDisabled}
       onContextMenu={onContextMenu}
       onMouseEnter={onMouseEnter}

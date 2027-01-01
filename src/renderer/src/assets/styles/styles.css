@@ -525,6 +525,21 @@ input[type='checkbox']:checked ~ .checkmark .icon {
 }
 
 /* ? MINI PLAYER STYLES */
+.mini-player {
+  --mini-player-hover-duration: 200ms;
+}
+
+/* Hover/focus should blur the cover and expand/fade the controls together in
+   both directions. Individual delays previously made the buttons finish first. */
+.mini-player .mini-player-hover-transition,
+.mini-player .song-controls-container > button,
+.mini-player .seek-slider,
+.mini-player .seek-slider::before {
+  transition-duration: var(--mini-player-hover-duration);
+  transition-delay: 0ms;
+  transition-timing-function: ease-in-out;
+}
+
 .mini-player .container .mini-player-title-bar {
   -webkit-app-region: drag;
 }

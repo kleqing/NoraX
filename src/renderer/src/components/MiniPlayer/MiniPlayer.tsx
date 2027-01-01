@@ -93,7 +93,7 @@ export default function MiniPlayer(props: MiniPlayerProps) {
 
   return (
     <div
-      className={`mini-player dark group bg-dark-background-color-1! dark:bg-dark-background-color-1! h-full overflow-hidden transition-none! delay-100 select-none ${
+      className={`mini-player dark group bg-dark-background-color-1! dark:bg-dark-background-color-1! h-full overflow-hidden transition-none! select-none ${
         !isCurrentSongPlaying && 'paused'
       } ${
         preferences?.isReducedMotion ? 'reduced-motion' : ''
@@ -105,7 +105,7 @@ export default function MiniPlayer(props: MiniPlayerProps) {
           fallbackSrc={DefaultSongCover}
           loading="eager"
           alt="Song Cover"
-          className={`h-full w-full object-cover transition-[filter] delay-100 duration-200 ease-in-out group-focus-within:blur-[2px] group-focus-within:brightness-75 group-hover:blur-[2px] group-hover:brightness-75 group-focus:blur-xs group-focus:brightness-75 ${
+          className={`mini-player-hover-transition h-full w-full object-cover transition-[filter] group-focus-within:blur-[2px] group-focus-within:brightness-75 group-hover:blur-[2px] group-hover:brightness-75 group-focus:blur-xs group-focus:brightness-75 ${
             isLyricsVisible ? 'blur-lg! brightness-[.25]!' : ''
           } ${!isCurrentSongPlaying ? 'blur-lg brightness-75' : 'blur-0 brightness-100'}`}
         />
@@ -119,7 +119,7 @@ export default function MiniPlayer(props: MiniPlayerProps) {
       >
         <TitleBarContainer isLyricsVisible={isLyricsVisible} />
         <div
-          className={`song-controls-container absolute top-[45%] left-1/2 flex h-fit -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-transparent! shadow-none transition-[visibility,opacity] delay-50 dark:bg-transparent! ${
+          className={`song-controls-container mini-player-hover-transition absolute top-[45%] left-1/2 flex h-fit -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-transparent! shadow-none transition-[visibility,opacity] dark:bg-transparent! ${
             !isCurrentSongPlaying ? 'visible opacity-100' : 'invisible opacity-0'
           }`}
         >
@@ -186,7 +186,7 @@ export default function MiniPlayer(props: MiniPlayerProps) {
           />
         </div>
         <div
-          className={`song-info-container group/info text-font-color-white flex h-1/2 w-full flex-col items-center justify-center px-4 text-center transition-[visibility,opacity] ${
+          className={`song-info-container mini-player-hover-transition group/info text-font-color-white flex h-1/2 w-full flex-col items-center justify-center px-4 text-center transition-[visibility,opacity] ${
             isLyricsVisible
               ? 'invisible opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100'
               : ''
