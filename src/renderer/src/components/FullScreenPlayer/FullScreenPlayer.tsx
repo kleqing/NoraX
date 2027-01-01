@@ -1,4 +1,5 @@
 import { useDetailPageToggle } from '@renderer/hooks/useDetailPageScroll';
+import usePageEntrance from '@renderer/hooks/usePageEntrance';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
 import { useSelector } from '@tanstack/react-store';
@@ -20,7 +21,15 @@ const FullScreenPlayer = () => {
   // (props: Props)
   const isCurrentSongPlaying = useSelector(store, (state) => state.player.isCurrentSongPlaying);
   const currentSongData = useSelector(store, (state) => state.currentSongData);
+  const isOnBatteryPower = useSelector(store, (state) => state.isOnBatteryPower);
   const { preferences } = useUiPreferences();
+  const pageRef = useRef<HTMLDivElement>(null);
+  usePageEntrance(
+    pageRef,
+    true,
+    !preferences.isReducedMotion &&
+      !(isOnBatteryPower && preferences.removeAnimationsOnBatteryPower)
+  );
 
   const [isLyricsVisible, setIsLyricsVisible] = useDetailPageToggle('/fullscreen-player', 'lyrics');
   const [isLyricsAvailable, setIsLyricsAvailable] = useState(false);
@@ -52,6 +61,7 @@ const FullScreenPlayer = () => {
 
   return (
     <div
+      ref={pageRef}
       className={`full-screen-player dark bg-dark-background-color-1! relative ${!isCurrentSongPlaying && 'paused'} ${
         preferences?.isReducedMotion ? 'reduced-motion' : ''
       } grid !h-screen w-full grid-rows-[auto_1fr] overflow-y-hidden`}
