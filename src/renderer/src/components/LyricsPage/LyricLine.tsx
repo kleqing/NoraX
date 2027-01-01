@@ -1,6 +1,7 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { SYNCED_LYRICS_REGEX } from '@common/isLyricsSynced';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -263,14 +264,14 @@ const LyricLine = (props: LyricProp) => {
       style={{
         animationDelay: `${100 + 20 * (index + 1)}ms`
       }}
-      title={
+      {...tooltipProps(
         syncedLyrics
           ? t(`lyricsEditingPage.fromTo`, {
               start: roundTo(syncedLyrics.start, 2),
               end: roundTo(syncedLyrics.end, 2)
             })
           : undefined
-      }
+      )}
       className={`highlight text-font-color-black/20 dark:text-font-color-white/20 z-0 mb-5 flex w-fit flex-col items-center justify-center text-center text-5xl font-medium text-balance transition-[transform,translate,scale,color,filter] duration-250 select-none first:mt-8 last:mb-4 empty:mb-16 ${
         syncedLyrics
           ? `cursor-pointer blur-[1px] ${

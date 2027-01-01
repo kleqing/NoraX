@@ -1,5 +1,6 @@
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useSelector } from '@tanstack/react-store';
 import {
   type CSSProperties,
@@ -150,7 +151,7 @@ const SeekBarSlider = (props: Props) => {
       onWheel={handleOnWheel}
       ref={seekbarRef}
       style={seekBarCssProperties}
-      title={`${currentSongPosition.minutes}:${currentSongPosition.seconds}`}
+      {...tooltipProps(`${currentSongPosition.minutes}:${currentSongPosition.seconds}`)}
     />
   );
 };

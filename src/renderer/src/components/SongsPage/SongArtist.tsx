@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { type CSSProperties, useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +36,7 @@ function SongArtist(props: SongArtistProp) {
       } ${className}`}
       disabled={!isFromKnownSource}
       key={artistId}
-      title={name}
+      {...tooltipProps(name)}
       style={style}
       onContextMenu={(e) => {
         e.stopPropagation();

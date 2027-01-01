@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -19,7 +20,9 @@ const PageFocusPrompt = (props: Props) => {
         !isPlaying &&
         'visible! -translate-y-6! scale-100! opacity-100!'
       }`}
-      title="Page focus is required for the page-specific shortcuts to work. Click on this page to gain focus."
+      {...tooltipProps(
+        'Page focus is required for the page-specific shortcuts to work. Click on this page to gain focus.'
+      )}
     >
       <span className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight mr-2 text-xl">
         error

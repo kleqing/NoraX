@@ -1,5 +1,6 @@
 import { settingsQuery } from '@renderer/queries/settings';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useSelector } from '@tanstack/react-store';
 import { lazy, useContext, useMemo } from 'react';
@@ -59,19 +60,21 @@ const AboutSettings = () => {
                   <>
                     &bull;{' '}
                     <span
-                      title={t('settingsPage.builtOn', {
-                        val: new Date(buildTime),
-                        formatParams: {
-                          val: {
-                            weekday: 'long',
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
+                      {...tooltipProps(
+                        t('settingsPage.builtOn', {
+                          val: new Date(buildTime),
+                          formatParams: {
+                            val: {
+                              weekday: 'long',
+                              year: 'numeric',
+                              month: 'long',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            }
                           }
-                        }
-                      })}
+                        })
+                      )}
                     >
                       ({elapsed.elapsedString})
                     </span>
@@ -135,6 +138,7 @@ const AboutSettings = () => {
                 Button: (
                   <Button
                     className="show-app-licence-btn about-link text-font-color-highlight-2 dark:text-dark-font-color-highlight-2! inline! w-fit cursor-pointer rounded-none! border-0! bg-transparent p-0! text-sm outline! outline-offset-1 hover:bg-transparent hover:underline focus:outline! dark:bg-transparent dark:hover:bg-transparent"
+                    tooltipLabel={t('settingsPage.appLicense')}
                     clickHandler={() =>
                       changePromptMenuData(
                         true,

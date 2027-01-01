@@ -1,6 +1,7 @@
 import { HoverScrollingText } from '@renderer/components/ScrollingText';
 import { store } from '@renderer/store/store';
 import { isSongPlayableInQueue } from '@renderer/utils/isSongPlayableInQueue';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 import { useCallback, useContext, useMemo, memo } from 'react';
@@ -391,7 +392,7 @@ const AlbumCard = (props: AlbumProp) => {
         {props.artists && (
           <div
             className="album-artists flex w-full truncate text-sm hover:underline"
-            title={props.artists.map((artist) => artist.name).join(', ')}
+            {...tooltipProps(props.artists.map((artist) => artist.name).join(', '))}
           >
             {albumArtists}
           </div>

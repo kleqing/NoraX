@@ -2,6 +2,7 @@ import { ScrollingText } from '@renderer/components/ScrollingText';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { useSongReactionButton } from '@renderer/hooks/useSongReactionButton';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useSelector } from '@tanstack/react-store';
 import { useCallback, useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -198,14 +199,16 @@ const SongInfoContainer = (props: Props) => {
                 <div
                   className="text-font-color-highlight w-fit max-w-full cursor-pointer overflow-hidden py-2 text-5xl font-medium text-ellipsis whitespace-nowrap outline-offset-1 focus-visible:outline!"
                   id="currentSongTitle"
-                  title={currentSongData.title}
+                  {...tooltipProps(currentSongData.title)}
                 >
                   <ScrollingText>{currentSongData.title}</ScrollingText>
                 </div>
                 {!currentSongData.isKnownSource && (
                   <span
                     className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight ml-2 cursor-pointer text-xl font-light hover:underline"
-                    title="You are playing from an unknown source. Some features are disabled."
+                    {...tooltipProps(
+                      'You are playing from an unknown source. Some features are disabled.'
+                    )}
                   >
                     error
                   </span>
@@ -219,7 +222,7 @@ const SongInfoContainer = (props: Props) => {
                   isNextSongPopupVisible ? 'pointer-events-none' : ''
                 }`}
                 data-active={!isNextSongPopupVisible}
-                title={currentSongData.artists?.map((artist) => artist.name).join(', ')}
+                {...tooltipProps(currentSongData.artists?.map((artist) => artist.name).join(', '))}
               >
                 {preferences?.showArtistArtworkNearSongControls &&
                   songArtistsImages &&

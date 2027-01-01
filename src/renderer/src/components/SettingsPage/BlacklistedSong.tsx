@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -21,14 +22,14 @@ const BlacklistedSong = (props: BlacklistedSongProp) => {
     <div className="blacklisted-song hover:bg-background-color-2 dark:hover:bg-dark-background-color-2 mb-2 flex w-full items-center justify-between rounded-md px-4 py-2 last:mb-0 only:mb-0">
       <span
         className="blacklisted-song-name w-1/4 overflow-hidden text-ellipsis whitespace-nowrap"
-        title={title}
+        {...tooltipProps(title)}
       >
         <span className="mr-4">{index + 1}.</span>
         <span>{title}</span>
       </span>
       <span
         className="blacklisted-song-path w-1/2 overflow-hidden text-xs font-light text-ellipsis whitespace-nowrap"
-        title={songPath}
+        {...tooltipProps(songPath)}
       >
         {songPath}
       </span>

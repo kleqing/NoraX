@@ -3,6 +3,8 @@
 import { type KeyboardEvent, memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { tooltipProps } from '../utils/tooltip';
+
 interface CheckboxProp {
   id: string;
   className?: string;
@@ -41,9 +43,9 @@ const Checkbox = memo((props: CheckboxProp) => {
       className={`checkbox-and-labels-container mt-4 ml-2 flex w-fit! items-center outline-offset-1 transition-opacity focus-visible:outline! ${
         isDisabled && 'cursor-not-allowed! opacity-50'
       } ${className}`}
-      tabIndex={isDisabled ? -1 : 0}
+      tabIndex={isDisabled && !tooltipLabel ? -1 : 0}
       onKeyDown={focusInput}
-      title={(tooltipLabel ?? isDisabled) ? t('common.optionDisabled') : undefined}
+      {...tooltipProps(tooltipLabel ?? (isDisabled ? t('common.optionDisabled') : undefined))}
     >
       <input
         type="checkbox"

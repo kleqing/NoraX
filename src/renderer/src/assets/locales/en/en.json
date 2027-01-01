@@ -510,6 +510,7 @@
     "startupAndWindowCustomization": "Startup and Windows settings",
     "autoLaunchAtStartDescription": "Enabling this setting will automatically launch NoraX when you login to your computer.",
     "autoLaunchAtStart": "Auto launch at startup",
+    "enableAutoLaunchFirst": "Enable Auto launch at startup to configure this option.",
     "hideWindowAtStartDescription": "Configure whether NoraX should be visible when it's started up.",
     "hideWindowAtStart": "Launch NoraX in the System Tray on startup",
     "hideWindowOnCloseDescription": "Configure how NoraX should behave when you click the close button.",

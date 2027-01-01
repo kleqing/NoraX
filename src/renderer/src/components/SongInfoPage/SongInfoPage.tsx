@@ -19,6 +19,7 @@ import { listenQuery } from '@renderer/queries/listens';
 import { songQuery } from '@renderer/queries/songs';
 import { store } from '@renderer/store/store';
 import calculateTimeFromSeconds from '@renderer/utils/calculateTimeFromSeconds';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { valueRounder } from '@renderer/utils/valueRounder';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -284,7 +285,7 @@ export function SongInfoPage() {
                 className={`title info-type-1 text-font-color-highlight dark:text-dark-font-color-highlight overflow-hidden text-5xl font-medium text-ellipsis whitespace-nowrap ${
                   hasTitleDescenders ? 'mb-2 pb-1 leading-[1.2]' : 'mb-1 leading-[1.15]'
                 } ${bodyBackgroundImage && 'text-dark-font-color-highlight!'}`}
-                title={songInfo.title}
+                {...tooltipProps(songInfo.title)}
               >
                 <ScrollingText>{songInfo.title}</ScrollingText>
               </div>
@@ -306,7 +307,7 @@ export function SongInfoPage() {
 
               <div
                 className="info-type-3 mb-1 overflow-hidden text-sm text-ellipsis whitespace-nowrap"
-                title={songDuration}
+                {...tooltipProps(songDuration)}
               >
                 {songDuration}
               </div>

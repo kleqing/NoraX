@@ -1,4 +1,5 @@
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 import { useCallback, useContext, useMemo, useState } from 'react';
@@ -171,7 +172,7 @@ const SongsWithFeaturingArtistsSuggestion = (props: Props) => {
             <div className="flex items-center">
               <span
                 className="material-icons-round-outlined mr-4 text-xl"
-                title="This feature is still in the experimental state."
+                {...tooltipProps('This feature is still in the experimental state.')}
               >
                 science
               </span>
@@ -242,7 +243,7 @@ const SongsWithFeaturingArtistsSuggestion = (props: Props) => {
                 />
                 <span
                   className="material-icons-round-outlined ml-4 cursor-pointer text-xl opacity-80 transition-opacity hover:opacity-100"
-                  title={t('featArtistsSuggestion.modificationNotice')}
+                  {...tooltipProps(t('featArtistsSuggestion.modificationNotice'))}
                 >
                   info
                 </span>

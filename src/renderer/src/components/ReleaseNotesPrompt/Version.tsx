@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useTranslation } from 'react-i18next';
 
 import { version as appVersion } from '../../../../../package.json';
@@ -32,17 +33,19 @@ const Version = (props: VersionProp) => {
           {elapsed && !elapsed.isFuture ? (
             <span
               className="text-font-color-highlight dark:text-dark-font-color-highlight"
-              title={t('settingsPage.releasedOn', {
-                val: new Date(releaseDate),
-                formatParams: {
-                  val: {
-                    weekday: 'long',
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
+              {...tooltipProps(
+                t('settingsPage.releasedOn', {
+                  val: new Date(releaseDate),
+                  formatParams: {
+                    val: {
+                      weekday: 'long',
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    }
                   }
-                }
-              })}
+                })
+              )}
             >
               {isLatest ? <>{t('releaseNotesPrompt.latest')} &bull; </> : ''}(
               {elapsed.elapsedString})

@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { lazy, useCallback, useContext, useMemo, useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -173,9 +174,9 @@ const Folder = (props: FolderProps) => {
         }}
         onKeyDown={(e) => e.key === 'Enter' && openMusicFolderInfoPage()}
         tabIndex={0}
-        title={
+        {...tooltipProps(
           isBlacklisted ? t('notifications.songBlacklisted', { title: folderName }) : undefined
-        }
+        )}
         onContextMenu={(e) =>
           updateContextMenuData(true, contextMenuItems(), e.pageX, e.pageY, contextMenuItemData())
         }
@@ -186,7 +187,7 @@ const Folder = (props: FolderProps) => {
           </div>
           <Img src={FolderImg} loading="eager" className="w-8 self-center" />
           <div className="folder-info ml-6 flex flex-col">
-            <span className="folder-name" title={`${prevDir}\${folderName}`}>
+            <span className="folder-name" {...tooltipProps(`${prevDir}\${folderName}`)}>
               {folderName}
             </span>
             <div className="flex items-center opacity-75">
@@ -214,7 +215,7 @@ const Folder = (props: FolderProps) => {
           {isBlacklisted && (
             <span
               className="material-icons-round-outlined text-2xl"
-              title="This folder is blacklisted."
+              {...tooltipProps('This folder is blacklisted.')}
             >
               block
             </span>

@@ -1,4 +1,5 @@
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 /* eslint-disable jsx-a11y/no-static-element-interactions */
@@ -81,7 +82,8 @@ const OtherSongControlsContainer = () => {
       <NavLink
         to="/main-player/queue"
         className={`queue-btn text-font-color-black text-opacity-60 after:bg-font-color-highlight dark:text-font-color-white dark:after:bg-dark-font-color-highlight mr-6! rounded-none! border-0! bg-transparent p-0! outline-offset-1 after:absolute after:h-1 after:w-1 after:translate-y-4 after:rounded-full after:opacity-0 after:transition-opacity hover:bg-transparent focus-visible:outline! lg:hidden dark:bg-transparent dark:hover:bg-transparent`}
-        title={t('player.currentQueue')}
+        {...tooltipProps(t('player.currentQueue'))}
+        aria-label={t('player.currentQueue')}
       >
         {({ isActive }) => {
           return (
@@ -97,7 +99,8 @@ const OtherSongControlsContainer = () => {
       <NavLink
         to="/mini-player"
         className={`full-screen-player-btn text-font-color-black text-opacity-60 after:bg-font-color-highlight dark:text-font-color-white dark:after:bg-dark-font-color-highlight mr-6! rounded-none! border-0! bg-transparent p-0! outline-offset-1 after:absolute after:h-1 after:w-1 after:translate-y-4 after:rounded-full after:opacity-0 after:transition-opacity hover:bg-transparent focus-visible:outline! lg:hidden dark:bg-transparent dark:hover:bg-transparent`}
-        title={t('player.openInMiniPlayer')}
+        {...tooltipProps(t('player.openInMiniPlayer'))}
+        aria-label={t('player.openInMiniPlayer')}
       >
         {({ isActive }) => {
           return (
@@ -113,7 +116,8 @@ const OtherSongControlsContainer = () => {
       <NavLink
         to="/fullscreen-player"
         className={`full-screen-player-btn text-font-color-black text-opacity-60 after:bg-font-color-highlight dark:text-font-color-white dark:after:bg-dark-font-color-highlight mr-6! rounded-none! border-0! bg-transparent p-0! outline-offset-1 after:absolute after:h-1 after:w-1 after:translate-y-4 after:rounded-full after:opacity-0 after:transition-opacity hover:bg-transparent focus-visible:outline! lg:hidden dark:bg-transparent dark:hover:bg-transparent`}
-        title={t('player.openInFullScreen')}
+        {...tooltipProps(t('player.openInFullScreen'))}
+        aria-label={t('player.openInFullScreen')}
       >
         {({ isActive }) => {
           return (
@@ -142,8 +146,10 @@ const OtherSongControlsContainer = () => {
         <VolumeSlider name="player-volume-slider" id="volumeSlider" />
       </div>
       <div className="other-settings-btn text-font-color-black text-opacity-60 dark:text-font-color-white mr-4 flex cursor-pointer items-center justify-center">
-        <span
-          title={t('player.otherSettings')}
+        <button
+          type="button"
+          {...tooltipProps(t('player.otherSettings'))}
+          aria-label={t('player.otherSettings')}
           className="material-icons-round icon text-font-color-black dark:text-font-color-white cursor-pointer text-xl opacity-60 transition-opacity hover:opacity-80"
           onClick={(e) => {
             e.preventDefault();
@@ -155,7 +161,7 @@ const OtherSongControlsContainer = () => {
           onContextMenu={(e) => openOtherSettingsContextMenu(e.pageX, e.pageY)}
         >
           more_horiz
-        </span>
+        </button>
       </div>
     </div>
   );

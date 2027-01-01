@@ -1,4 +1,5 @@
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useSelector } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 
@@ -25,7 +26,8 @@ const GoToMainPlayerBtn = () => {
       className={`change-theme-btn hover:bg-background-color-2 dark:hover:bg-dark-background-color-2 mr-1! flex cursor-pointer items-center justify-center rounded-md border-0! px-3! py-1.5! text-center text-xl outline-offset-1 transition-[color,background] ease-in-out focus-visible:outline! ${
         bodyBackgroundImage && 'text-font-color-white! hover:text-font-color-highlight!'
       }`}
-      title={t('player.currentQueue')}
+      {...tooltipProps(t('player.goToMainPlayer'))}
+      aria-label={t('player.goToMainPlayer')}
     >
       {({ isActive }) => {
         return (

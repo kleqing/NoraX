@@ -440,6 +440,7 @@
     "startupAndWindowCustomization": "Cài đặt khởi động và Windows",
     "autoLaunchAtStartDescription": "Bật tùy chọn này sẽ tự động khởi chạy NoraX khi bạn đăng nhập vào máy tính của bạn.",
     "autoLaunchAtStart": "Tự động khởi chạy khi bật máy",
+    "enableAutoLaunchFirst": "Bật tự động khởi chạy khi bật máy để thiết lập tùy chọn này.",
     "hideWindowAtStartDescription": "Cấu hình xem NoraX có nên hiện khi khởi động hay không.",
     "hideWindowAtStart": "Khởi chạy NoraX trong khay hệ thống khi khởi động",
     "hideWindowOnCloseDescription": "Cấu hình cách NoraX hoạt động khi bạn nhấp vào nút Đóng.",

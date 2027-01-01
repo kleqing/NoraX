@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useLocation } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 import { memo } from 'react';
@@ -50,7 +51,7 @@ const TitleBar = memo(() => {
                 className={`app-version text-font-color-highlight dark:text-dark-font-color-highlight ml-1 cursor-pointer text-[0.6rem] font-semibold uppercase ${
                   bodyBackgroundImage && 'text-dark-font-color-highlight!'
                 } `}
-                title={`v${version}`}
+                {...tooltipProps(`v${version}`)}
               >
                 {appReleasePhase}
               </sup>

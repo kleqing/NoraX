@@ -1,6 +1,7 @@
 import { ScrollingText } from '@renderer/components/ScrollingText';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 import { lazy, useCallback, useContext, useMemo, useState } from 'react';
@@ -284,7 +285,7 @@ const CurrentlyPlayingSongInfoContainer = () => {
         id="currentSongCover"
         role="button"
         tabIndex={0}
-        title={t('player.openInFullScreen')}
+        {...tooltipProps(t('player.openInFullScreen'))}
         aria-label={t('player.openInFullScreen')}
         onClick={() => openFullScreenPlayer()}
         onKeyDown={(e) => {
@@ -326,7 +327,7 @@ const CurrentlyPlayingSongInfoContainer = () => {
               }`}
               disabled={!currentSongData.isKnownSource}
               id="currentSongTitle"
-              title={currentSongData.title}
+              {...tooltipProps(currentSongData.title)}
               onContextMenu={(e) => {
                 e.stopPropagation();
                 updateContextMenuData(
@@ -344,7 +345,9 @@ const CurrentlyPlayingSongInfoContainer = () => {
             {!currentSongData.isKnownSource && (
               <span
                 className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight ml-2 cursor-pointer text-xl font-light hover:underline"
-                title="You are playing from an unknown source. Some features are disabled."
+                {...tooltipProps(
+                  'You are playing from an unknown source. Some features are disabled.'
+                )}
               >
                 error
               </span>

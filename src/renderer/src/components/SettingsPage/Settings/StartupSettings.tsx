@@ -55,11 +55,6 @@ const StartupSettings = () => {
           className={`hide-window-at-startup-checkbox-container mb-4 transition-opacity ${
             userSettings && !userSettings.autoLaunchApp && 'cursor-not-allowed opacity-50'
           }`}
-          title={
-            userSettings && !userSettings?.autoLaunchApp
-              ? `'Auto Launch at Startup' should be enabled to configure these settings.`
-              : undefined
-          }
         >
           <div className="description">{t('settingsPage.hideWindowAtStartDescription')}</div>
           <Checkbox
@@ -68,6 +63,11 @@ const StartupSettings = () => {
               userSettings && userSettings ? userSettings.openWindowAsHiddenOnSystemStart : false
             }
             isDisabled={userSettings && !userSettings.autoLaunchApp}
+            tooltipLabel={
+              userSettings && !userSettings.autoLaunchApp
+                ? t('settingsPage.enableAutoLaunchFirst')
+                : undefined
+            }
             checkedStateUpdateFunction={(state) => updateOpenWindowAsHiddenOnSystemStart(state)}
             labelContent={t('settingsPage.hideWindowAtStart')}
           />

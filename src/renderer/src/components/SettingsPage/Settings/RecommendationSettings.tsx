@@ -1,5 +1,6 @@
 import { queryClient } from '@renderer/index';
 import { settingsQuery } from '@renderer/queries/settings';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -62,8 +63,14 @@ const RecommendationSettings = () => {
             </span>
             <button
               type="button"
-              className="text-font-color-highlight dark:text-dark-font-color-highlight ml-2 inline-flex cursor-pointer items-center justify-center transition-transform hover:scale-115 focus-visible:outline-hidden"
-              title={t('settingsPage.learnMoreAudioFeatures', 'Learn how audio analysis works')}
+              className="text-font-color-highlight dark:text-dark-font-color-highlight ml-2 inline-flex cursor-pointer items-center justify-center rounded-full outline-offset-2 transition-transform hover:scale-115 focus-visible:outline-2"
+              {...tooltipProps(
+                t('settingsPage.learnMoreAudioFeatures', 'Learn how audio analysis works')
+              )}
+              aria-label={t(
+                'settingsPage.learnMoreAudioFeatures',
+                'Learn how audio analysis works'
+              )}
               onClick={() => changePromptMenuData(true, <AudioFeatureExplainerPrompt />)}
             >
               <span className="material-icons-round-outlined text-lg leading-none">help</span>

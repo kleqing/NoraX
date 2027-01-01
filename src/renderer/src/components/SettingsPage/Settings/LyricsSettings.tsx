@@ -8,6 +8,7 @@ import i18n from '../../../i18n';
 import Button from '../../Button';
 import Checkbox from '../../Checkbox';
 import Dropdown, { type DropdownOption } from '../../Dropdown';
+import { HelpTooltip } from '../../Tooltip';
 
 const automaticallySaveLyricsOptions: DropdownOption<AutomaticallySaveLyricsTypes>[] = [
   {
@@ -68,12 +69,7 @@ const LyricsSettings = () => {
                 setPreference('lyricsAutomaticallySaveState', val);
               }}
             />
-            <span
-              className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight ml-4 cursor-pointer text-2xl"
-              title={t('settingsPage.saveLyricsAutomaticallyInfo')}
-            >
-              help
-            </span>
+            <HelpTooltip content={t('settingsPage.saveLyricsAutomaticallyInfo')} />
           </div>
         </li>
 

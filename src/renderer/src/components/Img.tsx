@@ -5,6 +5,7 @@ import { type MouseEvent as ReactMouseEvent, memo, useEffect, useRef } from 'rea
 import DefaultImage from '../assets/images/webp/song_cover_default.webp';
 import { canAnimateImageLoad } from '../utils/imageMotion';
 import log from '../utils/log';
+import { tooltipProps } from '../utils/tooltip';
 
 // Only fade an image in on its first appearance when loading takes longer than this threshold.
 // Cached/fast images appear immediately, and replacing an already visible image keeps showing the
@@ -102,13 +103,13 @@ const Img = memo((props: ImgProps) => {
         }
       }}
       onClick={onClick}
-      title={
+      {...tooltipProps(
         showImgPropsOnTooltip && imgPropsRef.current
           ? `Quality : ${imgPropsRef.current.quality}\nImage width : ${imgPropsRef.current?.width}px\nImage height : ${imgPropsRef.current?.height}px`
           : showAltAsTooltipLabel
             ? alt
             : undefined
-      }
+      )}
       loading={loading}
       decoding="async"
       onContextMenu={onContextMenu}
@@ -147,6 +148,7 @@ const Img = memo((props: ImgProps) => {
         if (showImgPropsOnTooltip) {
           const tooltipImg = new Image();
           tooltipImg.onload = () => {
+            if (imgRef.current !== targetImg || targetImg.src !== tooltipImg.src) return;
             const width = tooltipImg?.width;
             const height = tooltipImg?.height;
             const imgProp: ImgProperties = {
@@ -165,6 +167,10 @@ const Img = memo((props: ImgProps) => {
               dataset.width = imgProp.width.toString();
               dataset.height = imgProp.height.toString();
               dataset.quality = imgProp.quality;
+              imgRef.current.setAttribute(
+                'data-norax-tooltip',
+                `Quality : ${imgProp.quality}\nImage width : ${width}px\nImage height : ${height}px`
+              );
             }
           };
           tooltipImg.src = targetImg.src;

@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useTranslation } from 'react-i18next';
 
 type Props = {
@@ -20,9 +21,11 @@ const ListeningActivityBar = (props: Props) => {
             height: `${noOfListens === 0 ? '10px' : `${(noOfListens / maxNoOfListens) * 90}%`}`,
             transitionDelay: `${index * 15}ms`
           }}
-          title={t('songInfoPage.listensCount', {
-            count: noOfListens
-          })}
+          {...tooltipProps(
+            t('songInfoPage.listensCount', {
+              count: noOfListens
+            })
+          )}
         />
       </div>
       <div className="text-font-color dark:text-font-color-white order-2 flex w-full grow-0 flex-col pt-1">

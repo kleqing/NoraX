@@ -1,6 +1,7 @@
 import { queryClient } from '@renderer/index';
 import { settingsMutation, settingsQuery } from '@renderer/queries/settings';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useSelector } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
@@ -74,7 +75,8 @@ const TitleBarContainer = (props: Props) => {
         <NavLink
           to="/main-player/home"
           className={`go-to-main-player-btn text-font-color-white dark:text-font-color-white m-0! flex h-full items-center justify-center rounded-md! border-0! bg-transparent! p-2! outline-offset-1 focus-visible:outline!`}
-          title={t('player.goToMainPlayer')}
+          {...tooltipProps(t('player.goToMainPlayer'))}
+          aria-label={t('player.goToMainPlayer')}
         >
           <span className="material-icons-round-outlined flex h-5 w-5 items-center justify-center text-xl! leading-none!">
             pip_exit

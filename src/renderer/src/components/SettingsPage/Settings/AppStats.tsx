@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { tooltipProps } from '../../../utils/tooltip';
 import { valueRounder } from '../../../utils/valueRounder';
 
 const AppStats = () => {
@@ -41,7 +42,7 @@ const AppStats = () => {
             return (
               <span
                 className="border-background-color-2 dark:border-dark-background-color-2 flex flex-col items-center border-[3px] border-t-0 border-r-0 border-b-0 py-4 text-lg first:border-l-0"
-                title={`${value} ${statKey}`}
+                {...tooltipProps(`${value} ${keyName}`)}
                 key={`${value}-${statKey}`}
               >
                 <span className="text-font-color-highlight dark:text-dark-font-color-highlight text-xl font-medium">

@@ -1,6 +1,7 @@
 import { AppUpdateContext } from '@renderer/contexts/AppUpdateContext';
 import { queryClient } from '@renderer/index';
 import { settingsQuery } from '@renderer/queries/settings';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useQuery } from '@tanstack/react-query';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -122,7 +123,7 @@ const UnparsableSongsPrompt = ({ highlightPath }: UnparsableSongsPromptProps) =>
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{getFileName(song.path)}</p>
-                        <p className="truncate text-xs opacity-50" title={song.path}>
+                        <p className="truncate text-xs opacity-50" {...tooltipProps(song.path)}>
                           {song.path}
                           <span className="mx-1.5">&bull;</span>
                           {song.errorMessage}
