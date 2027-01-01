@@ -27,6 +27,7 @@ import sharp from 'sharp';
 
 import { version, appPreferences } from '../../package.json';
 import noraxAppIcon from '../../resources/logo_light_mode.png?asset';
+import type { PlayerWindowTransitionOptions } from '../common/playerWindowTransition';
 import roundTo from '../common/roundTo';
 import audioEngine, { clearSmtcCoversFolder } from './core/audioEngine';
 import changeAppTheme from './core/changeAppTheme';
@@ -53,7 +54,10 @@ import resetAppData from './resetAppData';
 import { savePendingSongLyrics } from './saveLyricsToSong';
 import checkForUpdates from './update';
 import { savePendingMetadataUpdates } from './updateSong/updateSongId3Tags';
+import { applyPlayerWindowBounds } from './utils/applyPlayerWindowBounds';
 import logMemoryCheckpoint from './utils/memoryProfiler';
+import { createPlayerWindowTransition } from './utils/playerWindowTransition';
+import { setPlayerAlwaysOnTop } from './utils/setPlayerAlwaysOnTop';
 
 sharp.cache({ memory: 25, files: 0, items: 50 });
 sharp.concurrency(1);
@@ -110,6 +114,13 @@ export let mainWindow: BrowserWindow;
 let tray: Tray;
 let trayContextMenu: Electron.Menu;
 let playerType: PlayerTypes = 'normal';
+let isChangingPlayerType = false;
+let playerTypeChange: Promise<void> = Promise.resolve();
+let normalPlayerWindow: { bounds: Electron.Rectangle; maximized: boolean } | undefined;
+const playerWindowTransition = createPlayerWindowTransition(
+  () => mainWindow,
+  process.platform !== 'linux'
+);
 // let isConnectedToInternet = false;
 let isAudioPlaying = false;
 let isOnBatteryPower = false;
@@ -872,6 +883,7 @@ export async function showSaveDialog(saveDialogOptions = DEFAULT_SAVE_DIALOG_OPT
 }
 
 function manageAppMoveEvent() {
+  if (isChangingPlayerType || mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
   const [x, y] = mainWindow.getPosition();
   logger.debug(`User moved the player`, { playerType, coordinates: { x, y } });
 
@@ -880,6 +892,7 @@ function manageAppMoveEvent() {
 }
 
 function manageAppResizeEvent() {
+  if (isChangingPlayerType || mainWindow.isMaximized() || mainWindow.isFullScreen()) return;
   const [x, y] = mainWindow.getSize();
   logger.debug(`User resized the player`, { playerType, coordinates: { x, y } });
 
@@ -1012,11 +1025,20 @@ export function updateTraySingleClickBehavior(traySingleClickTogglesWindow: bool
 }
 
 export function toggleMiniPlayerAlwaysOnTop(isMiniPlayerAlwaysOnTop: boolean) {
-  if (mainWindow) {
-    if (playerType === 'mini') mainWindow.setAlwaysOnTop(isMiniPlayerAlwaysOnTop);
-
-    saveUserSettings({ isMiniPlayerAlwaysOnTop });
-  }
+  // Wait for persistence before resolving IPC; otherwise the renderer's
+  // post-mutation refetch can read OFF after the native window was pinned ON.
+  // Share the mode-change queue so a late Mini layout cannot undo this change.
+  const change = playerTypeChange.then(async () => {
+    await saveUserSettings({ isMiniPlayerAlwaysOnTop });
+    if (mainWindow && !mainWindow.isDestroyed() && playerType === 'mini') {
+      setPlayerAlwaysOnTop(mainWindow, isMiniPlayerAlwaysOnTop);
+    }
+    return undefined;
+  });
+  playerTypeChange = change.catch((error) => {
+    logger.error('Failed to change Mini Player always-on-top setting.', { error });
+  });
+  return change;
 }
 
 export async function getRendererLogs(
@@ -1040,6 +1062,7 @@ export async function getRendererLogs(
 }
 
 function recordWindowState(state: WindowState) {
+  if (isChangingPlayerType || playerType !== 'normal') return;
   logger.debug(`Window state changed`, { state });
 
   saveUserSettings({ windowState: state });
@@ -1066,17 +1089,37 @@ async function watchForSystemThemeChanges() {
   else logger.debug(`System theme changed`, { theme });
 }
 
-export async function changePlayerType(type: PlayerTypes) {
-  // Ignore redundant requests. The renderer's route `onRendered` hook calls
-  // this on every render; reapplying saved bounds while already in the
+export function changePlayerType(type: PlayerTypes, options: PlayerWindowTransitionOptions = {}) {
+  // Route changes can arrive while settings are loading. Apply them in order
+  // so a late Mini request cannot overwrite the newer Main layout.
+  const change = playerTypeChange.then(() => applyPlayerType(type, options));
+  playerTypeChange = change.then(
+    () => undefined,
+    (error) => {
+      logger.error('Failed to change player type.', { type, error });
+      return undefined;
+    }
+  );
+  return change;
+}
+
+export function finishPlayerTypeChange(id: number) {
+  return playerWindowTransition.finish(id);
+}
+
+async function applyPlayerType(type: PlayerTypes, options: PlayerWindowTransitionOptions) {
+  // Ignore redundant requests. Route preparation also runs for navigation
+  // within Main Player; reapplying saved bounds while already in the
   // requested type resizes/moves the window on every interaction, which
   // causes visible flicker (especially under tiling window managers).
-  if (playerType === type) return;
+  if (playerType === type) {
+    const pending = playerWindowTransition.current();
+    if (!options.deferReveal && pending !== undefined) await playerWindowTransition.finish(pending);
+    return pending;
+  }
 
   if (mainWindow) {
     logger.debug(`Changed player type.`, { type });
-    playerType = type;
-
     const {
       mainWindowHeight,
       mainWindowWidth,
@@ -1089,51 +1132,85 @@ export async function changePlayerType(type: PlayerTypes) {
       isMiniPlayerAlwaysOnTop
     } = await getUserSettings();
 
-    if (type === 'mini') {
-      if (mainWindow.fullScreen) mainWindow.setFullScreen(false);
+    if (playerType === 'normal') {
+      normalPlayerWindow = {
+        bounds: mainWindow.getNormalBounds(),
+        maximized: mainWindow.isMaximized()
+      };
+    }
+    isChangingPlayerType = true;
+    playerType = type;
+    const transitionId = await playerWindowTransition.begin(options.animate ?? false);
 
-      mainWindow.setMaximumSize(MINI_PLAYER_MAX_SIZE_X, MINI_PLAYER_MAX_SIZE_Y);
-      mainWindow.setMinimumSize(MINI_PLAYER_MIN_SIZE_X, MINI_PLAYER_MIN_SIZE_Y);
-      mainWindow.setAlwaysOnTop(isMiniPlayerAlwaysOnTop);
+    // A mode's resize/move events are not user edits to its saved geometry.
+    try {
+      const centeredBounds = (width: number, height: number): Electron.Rectangle => {
+        const { workArea } = screen.getDisplayMatching(mainWindow.getBounds());
+        return {
+          x: Math.round(workArea.x + (workArea.width - width) / 2),
+          y: Math.round(workArea.y + (workArea.height - height) / 2),
+          width,
+          height
+        };
+      };
 
-      if (miniPlayerWidth !== null && miniPlayerHeight !== null) {
-        mainWindow.setSize(miniPlayerWidth, miniPlayerHeight, true);
-      } else mainWindow.setSize(MINI_PLAYER_MIN_SIZE_X, MINI_PLAYER_MIN_SIZE_Y, true);
-
-      if (miniPlayerX !== null && miniPlayerY !== null) {
-        mainWindow.setPosition(miniPlayerX, miniPlayerY, true);
+      if (type === 'mini') {
+        if (mainWindow.fullScreen) mainWindow.setFullScreen(false);
+        if (mainWindow.isMaximized()) mainWindow.unmaximize();
+        setPlayerAlwaysOnTop(mainWindow, isMiniPlayerAlwaysOnTop);
+        const width = Math.min(
+          MINI_PLAYER_MAX_SIZE_X,
+          Math.max(MINI_PLAYER_MIN_SIZE_X, miniPlayerWidth ?? MINI_PLAYER_MIN_SIZE_X)
+        );
+        const height = Math.min(
+          MINI_PLAYER_MAX_SIZE_Y,
+          Math.max(MINI_PLAYER_MIN_SIZE_Y, miniPlayerHeight ?? MINI_PLAYER_MIN_SIZE_Y)
+        );
+        const bounds = centeredBounds(width, height);
+        if (miniPlayerX !== null && miniPlayerY !== null)
+          Object.assign(bounds, { x: miniPlayerX, y: miniPlayerY });
+        applyPlayerWindowBounds(mainWindow, {
+          bounds,
+          minimum: [MINI_PLAYER_MIN_SIZE_X, MINI_PLAYER_MIN_SIZE_Y],
+          maximum: [MINI_PLAYER_MAX_SIZE_X, MINI_PLAYER_MAX_SIZE_Y],
+          aspectRatio: MINI_PLAYER_ASPECT_RATIO
+        });
+        manageWindowOnDisplayMetricsChange();
+      } else if (type === 'normal') {
+        setPlayerAlwaysOnTop(mainWindow, false);
+        if (mainWindow.fullScreen) mainWindow.setFullScreen(false);
+        const bounds = normalPlayerWindow?.bounds ?? {
+          ...centeredBounds(
+            mainWindowWidth ?? MAIN_WINDOW_DEFAULT_SIZE_X,
+            mainWindowHeight ?? MAIN_WINDOW_DEFAULT_SIZE_Y
+          ),
+          ...(mainWindowX !== null && mainWindowY !== null
+            ? { x: mainWindowX, y: mainWindowY }
+            : {})
+        };
+        applyPlayerWindowBounds(mainWindow, {
+          bounds,
+          minimum: [MAIN_WINDOW_MIN_SIZE_X, MAIN_WINDOW_MIN_SIZE_Y],
+          maximum: [MAIN_WINDOW_MAX_SIZE_X, MAIN_WINDOW_MAX_SIZE_Y],
+          aspectRatio: MAIN_WINDOW_ASPECT_RATIO
+        });
+        if (normalPlayerWindow?.maximized) mainWindow.maximize();
+        manageWindowOnDisplayMetricsChange();
       } else {
-        mainWindow.center();
-        const [x, y] = mainWindow.getPosition();
-        await saveUserSettings({ miniPlayerX: x, miniPlayerY: y });
+        mainWindow.setMaximumSize(MAIN_WINDOW_MAX_SIZE_X, MAIN_WINDOW_MAX_SIZE_Y);
+        mainWindow.setMinimumSize(MAIN_WINDOW_MIN_SIZE_X, MAIN_WINDOW_MIN_SIZE_Y);
+        mainWindow.setFullScreen(true);
       }
-      manageWindowOnDisplayMetricsChange();
-      mainWindow.setAspectRatio(MINI_PLAYER_ASPECT_RATIO);
-    } else if (type === 'normal') {
-      mainWindow.setMaximumSize(MAIN_WINDOW_MAX_SIZE_X, MAIN_WINDOW_MAX_SIZE_Y);
-      mainWindow.setMinimumSize(MAIN_WINDOW_MIN_SIZE_X, MAIN_WINDOW_MIN_SIZE_Y);
-      mainWindow.setAlwaysOnTop(false);
-      mainWindow.setFullScreen(false);
-
-      if (mainWindowWidth !== null && mainWindowHeight !== null) {
-        mainWindow.setSize(mainWindowWidth, mainWindowHeight, true);
-      } else mainWindow.setSize(MAIN_WINDOW_DEFAULT_SIZE_X, MAIN_WINDOW_DEFAULT_SIZE_Y, true);
-
-      if (mainWindowX !== null && mainWindowY !== null) {
-        mainWindow.setPosition(mainWindowX, mainWindowY, true);
-      } else {
-        mainWindow.center();
-        const [x, y] = mainWindow.getPosition();
-        await saveUserSettings({ mainWindowX: x, mainWindowY: y });
-      }
-      manageWindowOnDisplayMetricsChange();
-      mainWindow.setAspectRatio(MAIN_WINDOW_ASPECT_RATIO);
-    } else {
-      mainWindow.setMaximumSize(MAIN_WINDOW_MAX_SIZE_X, MAIN_WINDOW_MAX_SIZE_Y);
-      mainWindow.setMinimumSize(MAIN_WINDOW_MIN_SIZE_X, MAIN_WINDOW_MIN_SIZE_Y);
-      mainWindow.setFullScreen(true);
+      if (!options.deferReveal) await playerWindowTransition.finish(transitionId);
+      return transitionId;
+    } catch (error) {
+      await playerWindowTransition.finish(transitionId);
+      throw error;
+    } finally {
+      isChangingPlayerType = false;
     }
   }
+  return undefined;
 }
 
 function manageWindowOnDisplayMetricsChange() {

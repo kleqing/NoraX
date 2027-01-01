@@ -22,7 +22,7 @@ const TitleBarContainer = (props: Props) => {
     })
   });
 
-  const { mutate: toggleAlwaysOnTop } = useMutation({
+  const { mutate: toggleAlwaysOnTop, isPending: isUpdatingAlwaysOnTop } = useMutation({
     mutationKey: settingsMutation.toggleMiniPlayerAlwaysOnTop.mutationKey,
     mutationFn: async (state: boolean) => {
       await window.api.miniPlayer.toggleMiniPlayerAlwaysOnTop(state);
@@ -42,7 +42,7 @@ const TitleBarContainer = (props: Props) => {
     },
     onError: (_, __, onMutateResult) =>
       queryClient.setQueryData(settingsQuery.all.queryKey, onMutateResult?.prevSettings),
-    onSettled: () => queryClient.invalidateQueries(settingsQuery.all)
+    onSettled: () => queryClient.invalidateQueries({ queryKey: settingsQuery.all.queryKey })
   });
 
   const { t } = useTranslation();
@@ -51,12 +51,12 @@ const TitleBarContainer = (props: Props) => {
 
   return (
     <div
-      className={`mini-player-title-bar z-10 flex h-[15%] max-h-9 w-full justify-end opacity-0 transition-[visibility,opacity] select-none group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${
+      className={`mini-player-title-bar mini-player-hover-transition z-10 flex h-[15%] max-h-9 w-full justify-end opacity-0 transition-[visibility,opacity] select-none group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 ${
         !isCurrentSongPlaying ? 'visible opacity-100' : ''
       }`}
     >
       <div
-        className={`special-controls-container flex transition-[visibility,opacity] ${
+        className={`special-controls-container mini-player-hover-transition flex h-full items-center transition-[visibility,opacity] ${
           isLyricsVisible
             ? 'invisible opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100'
             : ''
@@ -73,19 +73,23 @@ const TitleBarContainer = (props: Props) => {
 
         <NavLink
           to="/main-player/home"
-          className={`go-to-main-player-btn text-font-color-white dark:text-font-color-white mt-1! mr-0! rounded-md! border-0! bg-transparent! p-2! outline-offset-1 focus-visible:outline!`}
+          className={`go-to-main-player-btn text-font-color-white dark:text-font-color-white m-0! flex h-full items-center justify-center rounded-md! border-0! bg-transparent! p-2! outline-offset-1 focus-visible:outline!`}
           title={t('player.goToMainPlayer')}
         >
-          <span className={`material-icons-round-outlined text-xl!`}>pip_exit</span>
+          <span className="material-icons-round-outlined flex h-5 w-5 items-center justify-center text-xl! leading-none!">
+            pip_exit
+          </span>
         </NavLink>
         <Button
-          className={`always-on-top-btn text-font-color-white dark:text-font-color-white mt-1! mr-0! rounded-md! border-0! bg-transparent! p-2! outline-offset-1 focus-visible:outline! ${
+          className={`always-on-top-btn text-font-color-white dark:text-font-color-white m-0! h-full rounded-md! border-0! bg-transparent! p-2! outline-offset-1 focus-visible:outline! ${
             isMiniPlayerAlwaysOnTop
-              ? 'bg-dark-background-color-2! dark:bg-dark-background-color-2!'
+              ? 'bg-dark-background-color-2! text-dark-font-color-highlight! dark:bg-dark-background-color-2! dark:text-dark-font-color-highlight!'
               : ''
           }`}
           iconName={isMiniPlayerAlwaysOnTop ? 'move_down' : 'move_up'}
-          iconClassName="material-icons-round text-xl"
+          ariaPressed={isMiniPlayerAlwaysOnTop}
+          isDisabled={isUpdatingAlwaysOnTop}
+          iconClassName="material-icons-round h-5 w-5 text-xl!"
           tooltipLabel={t(
             `miniPlayer.${isMiniPlayerAlwaysOnTop ? 'alwaysOnTopEnabled' : 'alwaysOnTopDisabled'}`
           )}

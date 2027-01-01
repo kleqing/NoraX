@@ -1,7 +1,31 @@
 # Navigation and playback task status
 
-Last reconciled: 2026-12-31, against the referenced implementation chat,
-the current working tree, and the user's final UAT acceptance.
+Last reconciled: 2027-01-01, including the user's acceptance of the player-window,
+Mini Player and Current Queue follow-ups and request to commit, push and merge.
+
+## Primary roadmap until completion
+
+The user's three planning documents are the primary backlog until all agreed
+in-scope items are marked done: `norax-3-hang-muc-ket-qua.md`,
+`norax-8-hang-muc-ke-hoach.md`, and `norax-artist-biography-open-data-plan.md`
+(currently in `D:/MusicApp`). Preserve their dependency order and explicit
+parked/skipped/proposed statuses. Completing one batch does not finish the roadmap;
+mark completion using implementation and the required verification/acceptance.
+Keep those three documents updated locally, uncommitted, and out of new ignore rules.
+
+## Accepted player and Queue follow-ups — 2027-01-01
+
+- Fullscreen Player enters with the shared finite fade-up and respects motion preferences.
+- Main/Mini changes fade out before geometry changes, then reveal after destination
+  paint. Normal/maximized bounds survive round trips, including fractional DPI.
+- Mini Player controls share one alignment and a 200 ms hover/focus timing with
+  the cover blur. Always-on-top persistence, native Windows ordering and toggle
+  feedback now agree; Main itself is not pinned by the Mini preference.
+- Current Queue has the exception and prepared entrance described under #16 below.
+- The user accepted these follow-ups and authorized commit/push/merge. This does
+  not mark unrelated outstanding roadmap work or installer/release checks complete.
+- Final validation: 62 targeted tests, full typecheck, warning-free lint and format.
+  Historical full-suite missing-audio-fixture failures remain separately recorded.
 
 The subsequent [dev branch integration audit](norax-dev-branch-audit.md) found
 all seven current feature/fix/backup branches included in `dev` at `93ba59dd`.
@@ -61,7 +85,27 @@ Songs, Artists and Albums: Home, Search, Genres, Folders, Playlists and detail
 navigation retain independent positions for each history entry and scroller.
 Queue, lyrics and editors are also integrated. Settings is intentionally excluded.
 
-Back/Forward restores exact pixel offsets, including partially hidden rows/cards;
+**Accepted Current Queue exception (2027-01-01):**
+Queue no longer saves/restores a history scroll offset. Each entry, including
+Back/Forward, starts centered on the current song using the virtualizer's initial
+item location. The previous one-second recenter timer is removed. Manual scrolling
+is left alone while Auto-scroll is off; enabling it or using the explicit center
+action follows the current song. Live checks used the existing 177-song queue:
+fresh entry and Back were centered from the first visible rows, and manual scrolling
+did not jump after the former timer interval. Other pages retain their scroll policy.
+
+The subsequent entrance follow-up prepares queue metadata in the route loader and
+waits for the virtualizer's centered rows to be visible and stable across two
+frames before starting the page fade-up. The item wrapper and row callback now
+retain their identity during reveal. In the 177-song agent sample, the earlier
+entrance started before any rows appeared and included an 88 ms main-thread task;
+the revised first visible frame already had centered rows, with no sampled visible
+frame over 35 ms in that run. These remain session measurements; the user then
+accepted the resulting Queue behavior and entrance before requesting commit/merge.
+Seven layout-preparation regressions cover cold/hidden rows, unstable positioning,
+clamped short/end queues, cancellation and empty queues; 49 related tests pass.
+
+On the other integrated pages, Back/Forward restores exact pixel offsets, including partially hidden rows/cards;
 fresh sidebar navigation starts at the top. There is no snapshot entry-count cap.
 Entrances wait for restoration and layout, retaining the accepted fade-up effect.
 Artist's expanded song section and Playlist/Genre lists render only nearby rows.

@@ -1,10 +1,20 @@
 import { useLayoutEffect, type RefObject } from 'react';
 
 /** Start the same fade-up as Songs after the page's scroll layout is ready. */
-export default function usePageEntrance(ref: RefObject<HTMLElement | null>, ready: boolean) {
+export default function usePageEntrance(
+  ref: RefObject<HTMLElement | null>,
+  ready: boolean,
+  enabled = true
+) {
   useLayoutEffect(() => {
     const page = ref.current;
-    if (!page || !ready || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      !page ||
+      !ready ||
+      !enabled ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
     page.style.opacity = '0';
     page.style.transform = 'translateY(2rem)';
     let animation: Animation | undefined;
@@ -25,5 +35,5 @@ export default function usePageEntrance(ref: RefObject<HTMLElement | null>, read
       page.style.removeProperty('opacity');
       page.style.removeProperty('transform');
     };
-  }, [ref, ready]);
+  }, [ref, ready, enabled]);
 }

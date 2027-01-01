@@ -1,12 +1,19 @@
 import { useVirtualPageScrollRef } from '@renderer/hooks/useVirtualPageScrollRef';
 import { useDebouncedCallback } from '@tanstack/react-pacer';
 import { type CSSProperties, type ReactNode, forwardRef } from 'react';
-import { Virtuoso, type Components, type ListRange, type VirtuosoHandle } from 'react-virtuoso';
+import {
+  Virtuoso,
+  type Components,
+  type ListRange,
+  type VirtuosoHandle,
+  type IndexLocationWithAlign
+} from 'react-virtuoso';
 
 type Props<T extends object> = {
   data: T[];
   fixedItemHeight: number;
   scrollTopOffset?: number;
+  initialTopMostItemIndex?: number | IndexLocationWithAlign;
   restoreScroll?: boolean;
   itemContent: (index: number, item: T) => ReactNode;
   components?: Components<T>;
@@ -129,6 +136,7 @@ const List = <T extends object>(props: Props<T>, ref) => {
     data,
     fixedItemHeight,
     scrollTopOffset,
+    initialTopMostItemIndex,
     restoreScroll = false,
     itemContent,
     components = {},
@@ -171,7 +179,9 @@ const List = <T extends object>(props: Props<T>, ref) => {
         ...components
       }}
       ref={ref}
-      initialTopMostItemIndex={restoreScroll ? undefined : scrollTopOffset}
+      initialTopMostItemIndex={
+        restoreScroll ? undefined : (initialTopMostItemIndex ?? scrollTopOffset)
+      }
       scrollerRef={restoreScroll ? restoredScrollerRef : scrollerRef}
       increaseViewportBy={{
         top: fixedItemHeight * PRELOADED_ITEM_THROUGH_VIEWPORT_COUNT,
