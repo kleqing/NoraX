@@ -9,6 +9,7 @@ import {
 } from '@main/db/queries/unparsableSongs';
 import { app, BrowserWindow, ipcMain, powerMonitor, shell } from 'electron';
 
+import type { PlayerWindowTransitionOptions } from '../common/playerWindowTransition';
 import addArtworkToAPlaylist from './core/addArtworkToAPlaylist';
 import addSongsFromFolderStructures from './core/addMusicFolder';
 import addNewPlaylist from './core/addNewPlaylist';
@@ -84,6 +85,7 @@ import logger, { logFilePath } from './logger';
 import {
   allowScreenSleeping,
   changePlayerType,
+  finishPlayerTypeChange,
   dataUpdateEvent,
   getFolderLocation,
   getImagefileLocation,
@@ -692,7 +694,12 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
       removeMusicFolder(absolutePath)
     );
 
-    ipcMain.handle('app/changePlayerType', (_, type: PlayerTypes) => changePlayerType(type));
+    ipcMain.handle(
+      'app/changePlayerType',
+      (_, type: PlayerTypes, options?: PlayerWindowTransitionOptions) =>
+        changePlayerType(type, options)
+    );
+    ipcMain.handle('app/finishPlayerTypeChange', (_, id: number) => finishPlayerTypeChange(id));
 
     ipcMain.handle('app/toggleMiniPlayerAlwaysOnTop', (_, isMiniPlayerAlwaysOnTop: boolean) =>
       toggleMiniPlayerAlwaysOnTop(isMiniPlayerAlwaysOnTop)

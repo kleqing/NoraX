@@ -11,6 +11,7 @@ import { userPreferencesQuery } from './queries/userPreferences';
 import { routeTree } from './routeTree.gen';
 import { applyAppThemeToDocument, warmUpThemeTransition } from './utils/appTheme';
 import { applyHideScrollbarsToDocument } from './utils/hideScrollbars';
+import { revealPlayerWindow } from './utils/playerWindowTransition';
 import { trackScrollNavigation } from './utils/scrollNavigation';
 
 type RendererRuntime = { root: Root; generation: number; dispose?: () => void };
@@ -99,14 +100,7 @@ declare module '@tanstack/react-router' {
 }
 
 const stopRenderedSubscription = router.subscribe('onRendered', () => {
-  // if (location.href.includes('/fullscreen-player')) {
-  //   return window.api.windowControls.changePlayerType('full');
-  // }
-  if (location.href.includes('/mini-player')) {
-    return window.api.windowControls.changePlayerType('mini');
-  }
-
-  return window.api.windowControls.changePlayerType('normal');
+  void revealPlayerWindow();
 });
 
 runtime.dispose = () => {

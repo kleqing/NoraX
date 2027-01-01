@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 
+import type { PlayerWindowTransitionOptions } from '../common/playerWindowTransition';
 import type {
   PlaybackErrorEvent,
   PlaybackPositionTick,
@@ -19,8 +20,12 @@ const windowControls = {
   closeApp: (): void => ipcRenderer.send('app/close'),
   hideApp: (): void => ipcRenderer.send('app/hide'),
   showApp: (): void => ipcRenderer.send('app/show'),
-  changePlayerType: (type: PlayerTypes): Promise<void> =>
-    ipcRenderer.invoke('app/changePlayerType', type),
+  changePlayerType: (
+    type: PlayerTypes,
+    options?: PlayerWindowTransitionOptions
+  ): Promise<number | undefined> => ipcRenderer.invoke('app/changePlayerType', type, options),
+  finishPlayerTypeChange: (id: number): Promise<void> =>
+    ipcRenderer.invoke('app/finishPlayerTypeChange', id),
   onWindowFocus: (callback: (e: unknown) => void) => ipcRenderer.on('app/focused', callback),
   onWindowBlur: (callback: (e: unknown) => void) => ipcRenderer.on('app/blurred', callback)
 };
