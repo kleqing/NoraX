@@ -1,4 +1,5 @@
 import { useSongReactionButton } from '@renderer/hooks/useSongReactionButton';
+import { tooltipProps } from '@renderer/utils/tooltip';
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { lazy, useCallback, useContext, useEffect, useMemo, useState } from 'react';
@@ -594,7 +595,7 @@ const SongCard = (props: SongCardProp) => {
         else if (isMultipleSelectionEnabled && multipleSelectionsData.selectionType === 'songs')
           updateMultipleSelections(songId, 'songs', isAMultipleSelection ? 'remove' : 'add');
       }}
-      title={isBlacklisted ? `'${title}' is blacklisted.` : undefined}
+      {...tooltipProps(isBlacklisted ? `'${title}' is blacklisted.` : undefined)}
     >
       <div className="h-full w-full">
         <Img
@@ -673,7 +674,7 @@ const SongCard = (props: SongCardProp) => {
               params={{ songId: String(songId) }}
               preload={isMultipleSelectionEnabled ? false : undefined}
               className={`song-title cursor-pointer overflow-hidden text-xl font-normal text-ellipsis whitespace-nowrap outline-offset-1 transition-none hover:underline focus-visible:outline! ${props.scrollingTitle ? 'block w-full' : ''}`}
-              title={title}
+              {...tooltipProps(title)}
               tabIndex={0}
               disabled={isMultipleSelectionEnabled}
             >
@@ -681,7 +682,9 @@ const SongCard = (props: SongCardProp) => {
             </NavLink>
             <div
               className="song-artists w-full max-w-full truncate text-sm transition-none"
-              title={artists ? artists.map((x) => x.name).join(', ') : t('common.unknownArtist')}
+              {...tooltipProps(
+                artists ? artists.map((x) => x.name).join(', ') : t('common.unknownArtist')
+              )}
               data-song-id={songId}
             >
               {songArtistComponents}

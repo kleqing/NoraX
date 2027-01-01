@@ -1,4 +1,5 @@
 import { fetchStorageMetrics, settingsQuery } from '@renderer/queries/settings';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useContext, useMemo, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -101,31 +102,31 @@ const StorageSettings = () => {
             <div
               className="bg-background-color-2 dark:bg-dark-background-color-2/75 mt-2 flex h-4 overflow-hidden rounded-md"
               style={appStorageBarCssProperties}
-              title={t('settingsPage.freeSpace')}
+              {...tooltipProps(t('settingsPage.freeSpace'))}
             >
               <div
                 className="h-full! w-[var(--other-applications-size-storage-bar-width)] cursor-pointer bg-[#ffbe76] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.otherApplications')}
+                {...tooltipProps(t('settingsPage.otherApplications'))}
               />
               <div
                 className="h-full! w-[var(--artwork-cache-size-storage-bar-width)] cursor-pointer bg-[#55efc4] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.artworkCache')}
+                {...tooltipProps(t('settingsPage.artworkCache'))}
               />
               <div
                 className="h-full! w-[var(--temp-artwork-cache-size-storage-bar-width)] cursor-pointer bg-[#00b894] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.tempArtworkCache')}
+                {...tooltipProps(t('settingsPage.tempArtworkCache'))}
               />
               <div
                 className="h-full! w-[var(--database-size-storage-bar-width)] cursor-pointer bg-[#00cec9] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.databaseData')}
+                {...tooltipProps(t('settingsPage.databaseData'))}
               />
               <div
                 className="h-full! w-[var(--log-size-storage-bar-width)] cursor-pointer bg-[#e84393] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.appLogs')}
+                {...tooltipProps(t('settingsPage.appLogs'))}
               />
               <div
                 className="h-full! w-[var(--app-folder-size-storage-bar-width)] cursor-pointer bg-[#4834d4] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.internalAppFiles')}
+                {...tooltipProps(t('settingsPage.internalAppFiles'))}
               />
             </div>
           </div>
@@ -182,7 +183,7 @@ const StorageSettings = () => {
           </ul>
 
           <div className="group flex items-center justify-center py-4 text-xs uppercase opacity-50">
-            <span title={`Generated on ${storageMetrics.generatedDate}.`}>
+            <span {...tooltipProps(`Generated on ${storageMetrics.generatedDate}.`)}>
               {t('settingsPage.generated')}{' '}
               <span>{calculateElapsedTime(storageMetrics.generatedDate)?.elapsedString}</span>
             </span>

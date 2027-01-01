@@ -1,5 +1,6 @@
 import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { getRouteApi } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
 /* eslint-disable promise/catch-or-return */
@@ -443,7 +444,7 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
               {!isKnownSource && (
                 <span
                   className="material-icons-round-outlined ml-6 cursor-help text-xl hover:underline"
-                  title="You are editing a song outside the library."
+                  {...tooltipProps('You are editing a song outside the library.')}
                 >
                   error
                 </span>
@@ -457,7 +458,7 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
                   {!isKnownSource && (
                     <span
                       className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight ml-6 cursor-help text-2xl hover:underline"
-                      title="You are editing a song outside the library."
+                      {...tooltipProps('You are editing a song outside the library.')}
                     >
                       error
                     </span>
@@ -580,7 +581,7 @@ function SongTagsEditingPage({ routeParams }: SongTagsEditingPageProps = {}) {
             <p className="mt-2 text-2xl">{t('songTagsEditingPage.saveTagsNotSupportedTitle')}</p>
             <p
               className="mt-4 cursor-pointer text-xs font-light opacity-50"
-              title={window.api.utils.removeDefaultAppProtocolFromFilePath(songPath)}
+              {...tooltipProps(window.api.utils.removeDefaultAppProtocolFromFilePath(songPath))}
             >
               {window.api.utils.getBaseName(songPath)}
             </p>

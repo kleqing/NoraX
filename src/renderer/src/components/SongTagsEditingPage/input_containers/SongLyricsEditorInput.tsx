@@ -1,5 +1,6 @@
 import { useDetailPageScroll } from '@renderer/hooks/useDetailPageScroll';
 import { updateRouteState } from '@renderer/store/routeStateStore';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -274,7 +275,7 @@ const SongLyricsEditorInput = (props: Props) => {
                 isSynchronizedLyricsEnhancedSynced &&
                 'text-font-color-highlight-2 dark:text-dark-font-color-highlight-2'
               }`}
-              title={
+              {...tooltipProps(
                 synchronizedLyrics
                   ? t(
                       `songTagsEditingPage.${
@@ -284,7 +285,7 @@ const SongLyricsEditorInput = (props: Props) => {
                       }`
                     )
                   : undefined
-              }
+              )}
             >
               verified
             </span>

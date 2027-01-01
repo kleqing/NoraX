@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { lazy, useCallback, useContext } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -28,9 +29,11 @@ const UnAvailableTrack = ({ title, artists = [], url, index }: Props) => {
     <button
       type="button"
       className="bg-background-color-2 dark:bg-dark-background-color-2 dark:text-font-color-white mr-3 mb-2 flex cursor-pointer items-center rounded-3xl px-4 py-1 last:mr-0"
-      title={t('listenBrainz.openTrackOnListenBrainz', "View '{{title}}' on ListenBrainz", {
-        title
-      })}
+      {...tooltipProps(
+        t('listenBrainz.openTrackOnListenBrainz', "View '{{title}}' on ListenBrainz", {
+          title
+        })
+      )}
       onClick={handleButtonClick}
     >
       <span className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight mr-2 text-lg">

@@ -1,4 +1,5 @@
 import { useUiPreferences } from '@renderer/hooks/useSettings';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { type ReactElement, lazy, useCallback, useContext } from 'react';
 
 import { AppUpdateContext } from '../contexts/AppUpdateContext';
@@ -49,7 +50,7 @@ const Hyperlink = (props: HyperlinkProp) => {
   return (
     <span
       className={`about-link text-font-color-highlight-2 dark:text-dark-font-color-highlight-2 w-fit cursor-pointer font-medium underline outline-offset-1 focus:outline! ${className}`}
-      title={link}
+      {...tooltipProps(link)}
       onClick={openLinkConfirmPrompt}
       role="link"
       tabIndex={0}

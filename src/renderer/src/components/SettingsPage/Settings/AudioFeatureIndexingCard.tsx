@@ -1,5 +1,6 @@
 import { queryClient } from '@renderer/index';
 import { recommendationQuery } from '@renderer/queries/recommendations';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useQuery } from '@tanstack/react-query';
 import { useContext, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +54,7 @@ const AudioFeatureIndexingCard = () => {
 
       <div
         className="bg-background-color-2 dark:bg-dark-background-color-2/75 mt-2 flex h-2 overflow-hidden rounded-full"
-        title={`${percentage}%`}
+        {...tooltipProps(`${percentage}%`)}
       >
         <div
           className="bg-font-color-highlight dark:bg-dark-font-color-highlight h-full transition-all duration-300 ease-out"
@@ -67,9 +68,11 @@ const AudioFeatureIndexingCard = () => {
             currentSong ? (
               <div
                 className="text-font-color-highlight dark:text-dark-font-color-highlight flex items-center gap-1.5 truncate"
-                title={`${t('settingsPage.analyzingPrefix', 'Analyzing')}: "${currentSong.title}"${
-                  currentSong.artists ? ` • ${currentSong.artists}` : ''
-                }`}
+                {...tooltipProps(
+                  `${t('settingsPage.analyzingPrefix', 'Analyzing')}: "${currentSong.title}"${
+                    currentSong.artists ? ` • ${currentSong.artists}` : ''
+                  }`
+                )}
               >
                 <span className="material-icons-round animate-pulse text-sm">graphic_eq</span>
                 <span className="truncate">

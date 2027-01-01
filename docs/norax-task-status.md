@@ -13,6 +13,54 @@ parked/skipped/proposed statuses. Completing one batch does not finish the roadm
 mark completion using implementation and the required verification/acceptance.
 Keep those three documents updated locally, uncommitted, and out of new ignore rules.
 
+## Accepted follow-up — compact Scrolling titles settings
+
+Prepared after the accepted #18 commit `56770954` on `feat/themed-tooltips`.
+The user accepted this layout UAT on 2027-01-01 and authorized commit, push and
+merge into `dev`, together with the themed-tooltip batch.
+
+- Uses the shared Checkbox component, matching the other preference controls.
+  Replaces the wide bordered card and pill borders with a compact, borderless
+  fieldset: Player on one row, four area choices below (two columns when narrow).
+- Display labels are capitalized independently of lowercase storage keys;
+  previously selected areas remain independent from the Player switch.
+- Shared Checkbox visual children use spans instead of nested labels, so clicking
+  the text performs one toggle/save; keyboard activation is retained.
+- Validation: 72 targeted tests / 13 files, typecheck/lint/format passed. Windows
+  preview checked the compact group in light/dark and toggled/restored Player by
+  clicking both the box and its text. The user accepted this layout.
+- Opening the existing profile hit `PGlite failed to initialize properly` with
+  `could not locate a valid checkpoint record`. No DB repair/reset was attempted.
+  Live layout checks instead use `.uat-scroll/preferences-layout-20270101`, a
+  fresh empty profile, left open at Settings → Preferences for user retest.
+
+## Accepted batch — #18 themed tooltips
+
+Implemented from `dev` after the #13 merge (`c0235d67`). The user accepted #18
+UAT and authorized its commit on 2027-01-01. The subsequent Scrolling titles
+layout request is a separate follow-up, outside this accepted batch.
+
+- One shared overlay and delegated events serve Settings help, Button/Checkbox,
+  image tooltips and Main/Mini/Fullscreen controls. Uses direct `@floating-ui/dom`
+  positioning, theme tokens, viewport flip/shift/size, 350 ms hover delay and
+  120 ms opacity transition. Keyboard focus opens immediately; Escape closes;
+  help supports touch toggle and outside dismissal. Reduced motion is respected.
+- The usual portal stays under `#root` for dynamic palette inheritance. Dialog
+  tooltips stay inside the modal boundary and synchronize root custom properties,
+  avoiding Headless UI's inert background and clipped dialog content.
+- Timers cancel on scroll/navigation/unmount; existing aria descriptions are
+  retained. Inactive list rows add data only, with no per-row floating observers.
+- User UAT comes first under the agreed workflow; live agent interaction and
+  machine-specific scroll/geometry measurements remain separate.
+- Scope, automated evidence and UAT steps: [themed tooltip notes](norax-themed-tooltips-uat.md).
+  #18 is accepted. #19 and Dropdown #3 are not implemented here.
+- First user UAT spotted missing MIT/other links. Follow-up adds explicit localized
+  MIT help, migrates Hyperlink and the remaining 42 native DOM/NavLink tooltips,
+  and preserves semantic title props. Follow-up checks: 70 tests / 12 files,
+  typecheck/lint/format/diff check and main/preload/renderer build pass. User retest accepted.
+  Focused live checks confirmed MIT's themed tooltip/license dialog, Oto/Nora URL
+  tooltips and Nora link confirmation. App left at Settings → About for user retest.
+
 ## Accepted player and Queue follow-ups — 2027-01-01
 
 - Fullscreen Player enters with the shared finite fade-up and respects motion preferences.

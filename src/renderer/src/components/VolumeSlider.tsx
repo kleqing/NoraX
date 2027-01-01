@@ -1,4 +1,5 @@
 import { useUiPreferences } from '@renderer/hooks/useSettings';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useSelector } from '@tanstack/react-store';
 import { useContext, useRef, type CSSProperties } from 'react';
 
@@ -43,7 +44,7 @@ const VolumeSlider = (props: Props) => {
       onChange={(e) => changeVolume(Number(e.target.value))}
       aria-label="Volume slider"
       style={volumeBarCssProperties}
-      title={Math.round(volume).toString()}
+      {...tooltipProps(Math.round(volume).toString())}
       onWheel={(e) => {
         const scrollIncrement = preferences?.seekbarScrollInterval;
         const incrementValue = e.deltaY > 0 ? -scrollIncrement : scrollIncrement;

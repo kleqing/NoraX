@@ -15,6 +15,7 @@ import { queryClient } from '@renderer/index';
 import { lyricsQuery } from '@renderer/queries/lyrics';
 import { updateRouteState } from '@renderer/store/routeStateStore';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useSelector } from '@tanstack/react-store';
@@ -261,7 +262,7 @@ export default function LyricsPage() {
                 {!lyrics.isOfflineLyricsAvailable && (
                   <span
                     className="material-icons-round-outlined ml-4 cursor-pointer text-base"
-                    title="No offline lyrics found in the song."
+                    {...tooltipProps('No offline lyrics found in the song.')}
                   >
                     help
                   </span>

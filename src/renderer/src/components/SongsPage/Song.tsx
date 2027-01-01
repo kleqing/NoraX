@@ -1,5 +1,6 @@
 import { type DraggableProvided } from '@hello-pangea/dnd';
 import { useSongReactionButton } from '@renderer/hooks/useSongReactionButton';
+import { tooltipProps } from '@renderer/utils/tooltip';
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import {
@@ -684,7 +685,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
                     ? 'min-w-12'
                     : 'min-w-15'
             }`}
-            title={t('notifications.songBlacklisted', { title })}
+            {...tooltipProps(t('notifications.songBlacklisted', { title }))}
           >
             <span
               className={`material-icons-round text-font-color-black dark:text-font-color-white mx-2 text-2xl ${
@@ -749,7 +750,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
         <NavLink
           to="/main-player/songs/$songId"
           params={{ songId: String(songId) }}
-          title={title}
+          {...tooltipProps(title)}
           className="song-title truncate text-base font-normal outline-offset-1 transition-none focus-visible:outline!"
           disabled={isMultipleSelectionEnabled}
         >
@@ -765,7 +766,7 @@ const Song = forwardRef((props: SongProp, ref: ForwardedRef<HTMLDivElement>) => 
               params={{ albumId: String(album?.albumId) }}
               disabled={album?.albumId === undefined || isMultipleSelectionEnabled}
               className="cursor-pointer -outline-offset-1 hover:underline focus-visible:outline!"
-              title={album.name}
+              {...tooltipProps(album.name)}
             >
               {album.name}
             </NavLink>

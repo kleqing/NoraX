@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 type Props = {
   label: string;
   value: string;
@@ -18,12 +19,15 @@ const SongAdditionalInfoItem = (props: Props) => {
           {label}
         </p>
         {titleText && (
-          <span
+          <button
+            type="button"
+            aria-label={label}
+            data-tooltip-touch="true"
             className="material-icons-round-outlined text-font-color-highlight/70 dark:text-dark-font-color-highlight/70 hover:text-font-color-highlight dark:hover:text-dark-font-color-highlight ml-1.5 cursor-help text-base leading-none transition-colors"
-            title={titleText}
+            {...tooltipProps(titleText)}
           >
             info
-          </span>
+          </button>
         )}
       </div>
       <p className="pl-2">{value}</p>

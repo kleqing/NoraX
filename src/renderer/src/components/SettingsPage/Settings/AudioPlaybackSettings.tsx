@@ -1,5 +1,6 @@
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -159,7 +160,7 @@ const AudioPlaybackSettings = () => {
                     void window.api.playback.setPlaybackRate(val);
                   }}
                   style={playbackRateSeekBarCssProperties}
-                  title={`${playbackRateInterval}x`}
+                  {...tooltipProps(`${playbackRateInterval}x`)}
                 />
                 <span className="text-sm">4x</span>
               </div>

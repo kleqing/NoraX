@@ -9,6 +9,8 @@ import {
 } from 'react';
 import { twMerge } from 'tailwind-merge';
 
+import { tooltipProps } from '../utils/tooltip';
+
 export interface ButtonProps {
   id?: string;
   label?: string;
@@ -113,8 +115,8 @@ const Button = memo((props: ButtonProps) => {
           onDoubleClick(e);
         }
       }}
-      title={tooltipLabel || label}
-      aria-label={ariaLabel}
+      {...tooltipProps(tooltipLabel || label)}
+      aria-label={ariaLabel ?? (iconName && !label ? tooltipLabel : undefined)}
       aria-pressed={ariaPressed}
       disabled={isButtonDisabled}
       onContextMenu={onContextMenu}

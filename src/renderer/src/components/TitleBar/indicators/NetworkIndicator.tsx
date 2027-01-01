@@ -1,3 +1,4 @@
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useTranslation } from 'react-i18next';
 
 import useNetworkConnectivity from '../../../hooks/useNetworkConnectivity';
@@ -12,7 +13,7 @@ const NetworkIndicator = () => {
       className={`network-indicator group bg-background-color-2 dark:bg-dark-background-color-2 mr-1 flex cursor-pointer items-center justify-center rounded-md px-3 py-1 text-center transition-[background] ${
         isOnline && 'invisible hidden transition-[visibility]! delay-[2500ms] duration-150'
       }`}
-      title={t(`common.${isOnline ? 'hasInternet' : 'noInternet'}`)}
+      {...tooltipProps(t(`common.${isOnline ? 'hasInternet' : 'noInternet'}`))}
     >
       <span
         className={`material-icons-round-outlined group-hover:text-font-color-highlight dark:group-hover:text-dark-font-color-highlight py-[2px] leading-none ${

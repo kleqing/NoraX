@@ -17,43 +17,50 @@ const PreferencesSettings = () => {
         {t('settingsPage.preferences')}
       </div>
       <ul className="marker:bg-background-color-3 dark:marker:bg-background-color-3 list-disc pl-6">
-        <li className="mb-5">
-          <div className="border-background-color-2 bg-background-color-2/25 dark:border-dark-background-color-2 dark:bg-dark-background-color-2/25 rounded-lg border-[3px] p-3">
-            <div className="font-medium">{t('settingsPage.enableScrollingLabels')}</div>
-            <p className="text-sm opacity-70">
+        <li className="checkbox-container mb-5 list-none">
+          <fieldset className="w-fit max-w-full min-w-0" aria-describedby="scrolling-titles-help">
+            <legend className="font-medium">{t('settingsPage.enableScrollingLabels')}</legend>
+            <p id="scrolling-titles-help" className="mt-1 text-sm opacity-70">
               {t('settingsPage.scrollingTitlesHelp', {
                 defaultValue: 'Choose where long titles scroll on hover or focus.'
               })}
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <label className="border-background-color-2 dark:border-dark-background-color-2 inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5">
-                <input
-                  type="checkbox"
-                  checked={preferences.enableScrollingLabels}
-                  onChange={(event) => setPreference('enableScrollingLabels', event.target.checked)}
+            <div className="mt-4 ml-2 grid grid-cols-4 gap-x-6 gap-y-3 sm:grid-cols-2">
+              <div className="col-span-full">
+                <Checkbox
+                  id="enableScrollingLabels"
+                  className="m-0! [&>.checkmark]:shrink-0"
+                  isChecked={preferences.enableScrollingLabels}
+                  checkedStateUpdateFunction={(state) =>
+                    setPreference('enableScrollingLabels', state)
+                  }
+                  labelContent={t('settingsPage.scrollingPlayer', {
+                    defaultValue: 'Player and song information'
+                  })}
                 />
-                {t('settingsPage.scrollingPlayer', { defaultValue: 'Player and song information' })}
-              </label>
-              {(['playlist', 'album', 'genre', 'search'] as const).map((area) => (
-                <label
-                  key={area}
-                  className="border-background-color-2 dark:border-dark-background-color-2 inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5"
-                >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(preferences.scrollingTitleAreas?.[area])}
-                    onChange={(event) =>
+              </div>
+              {(['playlist', 'album', 'genre', 'search'] as const).map((area) => {
+                const label = t(area === 'search' ? 'common.search' : `common.${area}_one`, {
+                  defaultValue: area
+                });
+                return (
+                  <Checkbox
+                    key={area}
+                    id={`scrolling-titles-${area}`}
+                    className="m-0! [&>.checkmark]:shrink-0"
+                    isChecked={Boolean(preferences.scrollingTitleAreas?.[area])}
+                    checkedStateUpdateFunction={(state) =>
                       setPreference('scrollingTitleAreas', {
                         ...preferences.scrollingTitleAreas,
-                        [area]: event.target.checked
+                        [area]: state
                       })
                     }
+                    labelContent={label.charAt(0).toLocaleUpperCase() + label.slice(1)}
                   />
-                  {t(`common.${area}_one`, { defaultValue: area })}
-                </label>
-              ))}
+                );
+              })}
             </div>
-          </div>
+          </fieldset>
         </li>
         <li className="checkbox-container">
           <div className="secondary-container toggle-song-indexing mb-4">

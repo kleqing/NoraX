@@ -3,6 +3,7 @@ import { Link, RouterProvider, createHashHistory, createRouter } from '@tanstack
 import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { TooltipProvider } from './components/Tooltip';
 import i18n from './i18n';
 import { configureQueryCache } from './queries/cachePolicy';
 import { settingsQuery } from './queries/settings';
@@ -102,6 +103,8 @@ declare module '@tanstack/react-router' {
 const stopRenderedSubscription = router.subscribe('onRendered', () => {
   void revealPlayerWindow();
 });
+const subscribeTooltipNavigation = (close: () => void) =>
+  router.subscribe('onBeforeNavigate', close);
 
 runtime.dispose = () => {
   stopRenderedSubscription();
@@ -137,7 +140,9 @@ async function bootstrap() {
       root.render(
         <StrictMode>
           <QueryClientProvider client={queryClient}>
-            <RouterProvider key={generation} router={router} />
+            <TooltipProvider key={generation} subscribeToNavigation={subscribeTooltipNavigation}>
+              <RouterProvider router={router} />
+            </TooltipProvider>
             {ReactQueryDevtools && (
               <Suspense fallback={null}>
                 <ReactQueryDevtools />

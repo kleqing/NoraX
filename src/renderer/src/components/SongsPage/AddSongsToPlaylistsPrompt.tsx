@@ -1,7 +1,7 @@
-/* eslint-disable promise/catch-or-return */
-
 import { SpecialPlaylists } from '@common/playlists.enum';
+/* eslint-disable promise/catch-or-return */
 import { playlistQuery } from '@renderer/queries/playlists';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useCallback, useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +58,7 @@ const SelectablePlaylist = (props: SelectablePlaylistProp) => {
       <div className="playlist-info-container">
         <div
           className="title playlist-title w-full overflow-hidden text-xl text-ellipsis whitespace-nowrap"
-          title={name}
+          {...tooltipProps(name)}
         >
           {name}
         </div>

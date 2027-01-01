@@ -2,6 +2,7 @@ import { ScrollingText } from '@renderer/components/ScrollingText';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { useSongReactionButton } from '@renderer/hooks/useSongReactionButton';
 import { store } from '@renderer/store/store';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useSelector } from '@tanstack/react-store';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -195,7 +196,7 @@ export default function MiniPlayer(props: MiniPlayerProps) {
           <div className="text-font-color-highlight relative flex w-full flex-col items-center justify-center transition-[filter,opacity] delay-200 group-focus-within/info:pointer-events-none group-focus-within/info:opacity-50 group-focus-within/info:blur-xs group-focus-within/info:delay-0 group-hover/info:pointer-events-none group-hover/info:opacity-50 group-hover/info:blur-xs">
             <div
               className="song-title max-w-full overflow-hidden text-xl font-medium text-ellipsis whitespace-nowrap"
-              title={currentSongData.title}
+              {...tooltipProps(currentSongData.title)}
             >
               <ScrollingText>{currentSongData.title}</ScrollingText>
             </div>
@@ -206,7 +207,7 @@ export default function MiniPlayer(props: MiniPlayerProps) {
                   isNextSongPopupVisible ? 'pointer-events-none' : ''
                 }`}
                 data-active={!isNextSongPopupVisible}
-                title={currentSongData.artists?.map((artist) => artist.name).join(', ')}
+                {...tooltipProps(currentSongData.artists?.map((artist) => artist.name).join(', '))}
               >
                 {currentSongData.songId && Array.isArray(currentSongData.artists)
                   ? currentSongData.artists?.length > 0

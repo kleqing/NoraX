@@ -275,6 +275,55 @@ html.hide-scrollbars * {
   }
 }
 
+.norax-tooltip {
+  position: fixed;
+  z-index: 100000;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  box-sizing: border-box;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  border-width: 1px;
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 400;
+  text-align: start;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+  -webkit-app-region: no-drag;
+}
+
+.norax-tooltip[data-positioned='true'] {
+  visibility: visible;
+}
+
+.norax-tooltip[data-positioned='true'][data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@starting-style {
+  .norax-tooltip[data-positioned='true'][data-open='true'] {
+    opacity: 0;
+  }
+}
+
+#root:has(.reduced-motion) .norax-tooltip {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .norax-tooltip {
+    transition: none;
+  }
+}
+
 /* ? MATERIAL SYMBOLS STYLES */
 .material-icons-round {
   font-family: 'Material Symbols Rounded';

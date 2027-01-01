@@ -15,6 +15,7 @@ import useResizeObserver from '@renderer/hooks/useResizeObserver';
 import { useUiPreferences } from '@renderer/hooks/useSettings';
 import { searchQuery } from '@renderer/queries/search';
 import { shouldRestoreScroll } from '@renderer/utils/scrollNavigation';
+import { tooltipProps } from '@renderer/utils/tooltip';
 import { useThrottledCallback } from '@tanstack/react-pacer';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
@@ -206,7 +207,7 @@ export default function SearchPage() {
               </div>
               <span
                 className="material-icons-round-outlined text-font-color-highlight dark:text-dark-font-color-highlight ml-4 cursor-help text-2xl"
-                title={t('searchPage.separateKeywords')}
+                {...tooltipProps(t('searchPage.separateKeywords'))}
               >
                 help
               </span>
