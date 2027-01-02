@@ -1,3 +1,4 @@
+import { normalizeAudioFadeSettings } from '@common/audioFades';
 import {
   DEFAULT_FILTERING_STATES,
   DEFAULT_LYRICS_EDITOR_SETTINGS,
@@ -17,7 +18,8 @@ export const getUserSettings = async () => {
     ...settings,
     uiPreferences: {
       ...DEFAULT_UI_PREFERENCES,
-      ...(settings.uiPreferences ?? {})
+      ...(settings.uiPreferences ?? {}),
+      ...normalizeAudioFadeSettings(settings.uiPreferences)
     },
     sortingStates: {
       ...DEFAULT_SORTING_STATES,
@@ -34,10 +36,26 @@ export const getUserSettings = async () => {
   };
 };
 
-export const saveUserSettings = async (
+const settingsSaveQueues = new WeakMap<object, Promise<void>>();
+
+/** Serialize read/merge/write per connection so fast, independent controls keep sibling JSON keys. */
+export const saveUserSettings = (
   settings: UserSettingsUpdate,
   trx: DB | DBTransaction = db
-) => {
+): Promise<void> => {
+  const previous = settingsSaveQueues.get(trx) ?? Promise.resolve();
+  const operation = previous.then(() => persistUserSettings(settings, trx));
+  settingsSaveQueues.set(
+    trx,
+    operation.then(
+      () => undefined,
+      () => undefined
+    )
+  );
+  return operation;
+};
+
+const persistUserSettings = async (settings: UserSettingsUpdate, trx: DB | DBTransaction = db) => {
   const { uiPreferences, sortingStates, filteringStates, lyricsEditorSettings, ...scalarSettings } =
     settings;
   const updatePayload: Partial<typeof userSettings.$inferInsert> = {
@@ -56,10 +74,14 @@ export const saveUserSettings = async (
     });
 
     if (uiPreferences) {
-      updatePayload.uiPreferences = {
+      const mergedPreferences = {
         ...DEFAULT_UI_PREFERENCES,
         ...(current?.uiPreferences ?? {}),
         ...uiPreferences
+      };
+      updatePayload.uiPreferences = {
+        ...mergedPreferences,
+        ...normalizeAudioFadeSettings(mergedPreferences)
       };
     }
 

@@ -3,6 +3,7 @@ pub mod device_watcher;
 pub mod devices;
 pub mod dsp;
 pub mod engine;
+pub mod fades;
 pub mod logger;
 pub mod resampler;
 pub mod ring_buffer;
@@ -510,6 +511,18 @@ pub fn engine_set_volume_with_ramp(target: f64, duration_ms: u32) -> napi::Resul
         .map_err(|_| napi::Error::from_reason("Failed to lock engine mutex"))?;
     engine.set_volume_with_ramp(target as f32, duration_ms);
     Ok(())
+}
+
+#[napi(js_name = "engineConfigureAudioFades")]
+pub fn engine_configure_audio_fades(enabled: bool, track_fade_in_ms: u32, track_fade_out_ms: u32) -> napi::Result<()> {
+    let engine = GLOBAL_ENGINE.lock().map_err(|_| napi::Error::from_reason("Failed to lock engine mutex"))?;
+    engine.configure_audio_fades(enabled, track_fade_in_ms, track_fade_out_ms).map_err(napi::Error::from_reason)
+}
+
+#[napi(js_name = "engineSetPlaybackEnvelope")]
+pub fn engine_set_playback_envelope(target: f64, duration_ms: u32, pause_after: bool) -> napi::Result<()> {
+    let engine = GLOBAL_ENGINE.lock().map_err(|_| napi::Error::from_reason("Failed to lock engine mutex"))?;
+    engine.set_playback_envelope(target, duration_ms, pause_after).map_err(napi::Error::from_reason)
 }
 
 #[napi(js_name = "engineGetPosition")]

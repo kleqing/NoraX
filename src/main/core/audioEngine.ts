@@ -66,6 +66,8 @@ export interface AudioEngineNative {
   engineSeek(positionSecs: number): void;
   engineSetVolume(volume: number): void;
   engineSetVolumeWithRamp(target: number, durationMs: number): void;
+  engineConfigureAudioFades(enabled: boolean, trackFadeInMs: number, trackFadeOutMs: number): void;
+  engineSetPlaybackEnvelope(target: number, durationMs: number, pauseAfter: boolean): void;
   engineGetPosition(): number;
   engineGetDuration(): number;
   engineIsPlaying?(): boolean;
@@ -350,6 +352,18 @@ export const audioEngine = {
   },
   setVolumeWithRamp: (target: number, durationMs: number): void => {
     getAudioEngine().engineSetVolumeWithRamp(target, durationMs);
+  },
+  configureAudioFades: (enabled: boolean, trackFadeInMs: number, trackFadeOutMs: number): void => {
+    const engine = getAudioEngine();
+    if (typeof engine.engineConfigureAudioFades !== 'function') {
+      throw new Error(
+        'Audio engine needs rebuilding for audio fades (npm run build:engine:debug).'
+      );
+    }
+    engine.engineConfigureAudioFades(enabled, trackFadeInMs, trackFadeOutMs);
+  },
+  setPlaybackEnvelope: (target: number, durationMs: number, pauseAfter = false): void => {
+    getAudioEngine().engineSetPlaybackEnvelope(target, durationMs, pauseAfter);
   },
   getPosition: (): number => {
     try {

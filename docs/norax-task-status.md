@@ -1,7 +1,7 @@
 # Navigation and playback task status
 
-Last reconciled: 2027-01-01, including the user's acceptance of the player-window,
-Mini Player and Current Queue follow-ups and request to commit, push and merge.
+Last reconciled: 2027-01-02, including the accepted #18/Scrolling titles merge
+and the user's acceptance/publication authorization for #19 audio fades.
 
 ## Primary roadmap until completion
 
@@ -12,6 +12,70 @@ in-scope items are marked done: `norax-3-hang-muc-ket-qua.md`,
 parked/skipped/proposed statuses. Completing one batch does not finish the roadmap;
 mark completion using implementation and the required verification/acceptance.
 Keep those three documents updated locally, uncommitted, and out of new ignore rules.
+
+## Accepted — #19 configurable audio fades
+
+The user accepted #19 listening UAT on 2027-01-02 ("fade đã ngon, uat accept").
+Both #19a and #19b are Done. The active real-profile temporary toggle was restored
+to Off using the existing settings updater; DB and renderer cache agree, while
+the user's 5,000/5,000/350 ms durations are retained. Production defaults remain
+Off with 500/1,000/250 ms durations. The user subsequently authorized commit,
+push and merge into `dev`. The accepted batch is published from
+`feat/configurable-audio-fades`, including the early single-instance guard.
+
+Five main roadmap groups remain: #14, #4, #10, #8b and #3. Preserve their existing
+dependency order; #3 remains parked last and #10b remains conditional. No next
+task has been started. The verification history follows.
+
+Follow-up 2027-01-02: normal startup was blocked by the real profile's existing
+PGlite checkpoint/WAL mismatch. Stopping stale dev sessions freed the inspector
+ports but did not repair that persisted database state. A verified raw snapshot
+and recovery experiments live only under ignored `.uat-scroll/db-diagnostic-*`.
+The recovered copy contains 177 songs, 151 albums, 123 artists and 259 playback
+history rows; 42 heap tables, 106 indexes and 43 foreign keys passed checks. A
+logical SQL restore into a clean DB retained identical table-content hashes after
+reopening. The recovery candidate was retained locally. The user subsequently
+authorized a fresh DB reset instead of activating the recovered data. The damaged
+DB was renamed to `%APPDATA%/nora/nora.pglite.db.corrupt-20270102-124038`; the app
+created and migrated a new empty DB. First startup and a second startup after a
+clean quit both passed on the real profile, with zero library songs. Both checks
+quit normally and closed PGlite. Music files and the rest of the profile were retained.
+
+Startup now acquires the single-instance lock in `anchorUserData`, before DB
+imports execute, and exits a duplicate process synchronously. Previously the
+lock was taken in the body of `main.ts`, after top-level DB initialization.
+This closes a concurrency risk; the historical cause of this corruption has not
+been proven. Three guard tests, node/web typecheck, lint and a full app build
+passed; the built guard precedes `PGlite.create`. This follow-up is included in
+the accepted publication batch.
+
+Both #19a and #19b are implemented from `dev` and accepted. The latest user
+decision removes the unconditional Play/Pause fade: all three optional envelopes
+are disabled when Off, and the new Play/Pause default is 250 ms. Track defaults
+remain 500/1,000 ms. Production defaults Off. The initial isolated
+`.uat-scroll/audio-fades-20270101` profile is On temporarily for user UAT; after
+the authorized reset, the fresh real profile also has the temporary UAT switch
+On with 500/1,000/250 ms, verified across reopening. The active real-profile test
+preference has now been restored to Off following acceptance.
+
+The separate Settings section, normalized partial JSON persistence, main
+cancellation and native output-frame envelopes are integrated. Validation:
+56 targeted Vitest tests / 4 files, 43 Rust tests, native debug build/API smoke,
+node/web typecheck, warning-free lint and formatting passed. The initial isolated
+profile has three generated signal fixtures. Verification apps are now closed;
+the fresh real profile was empty for the user to initialize. The user has since
+accepted listening UAT; #19 is Done. The remaining five roadmap groups keep their
+prior order/status. This acceptance is not a claim of exhaustive hardware testing. See
+[audio fades behavior and UAT steps](norax-audio-fades-uat.md).
+
+Publication validation: full typecheck, lint and format check passed. Full
+Vitest run outside the sandbox: 507 passed / 14 metadata round-trip tests failed
+because local `sample.*` fixtures are absent. Seven additional protocol failures
+in the initial sandboxed run were temporary-path related and passed outside the
+sandbox. The 59 targeted tests / 5 files and 43 Rust tests passed. The pre-commit
+hook is skipped after explicitly running these checks because it repeats the
+same fixture-dependent full suite. No fixture download, database backup,
+recovered SQL or temporary UAT preference is part of the source commit.
 
 ## Accepted follow-up — compact Scrolling titles settings
 

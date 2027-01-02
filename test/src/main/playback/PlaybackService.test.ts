@@ -27,6 +27,10 @@ vi.mock('../../../../src/main/core/audioEngine', () => ({
     seek: vi.fn(),
     setVolume: vi.fn(),
     setVolumeWithRamp: vi.fn(),
+    configureAudioFades: vi.fn(),
+    setPlaybackEnvelope: vi.fn(),
+    isPlaying: vi.fn().mockReturnValue(false),
+    isEnded: vi.fn().mockReturnValue(false),
     getPosition: vi.fn().mockReturnValue(12),
     getDuration: vi.fn().mockReturnValue(180),
     setDevice: vi.fn(),
@@ -179,6 +183,8 @@ describe('PlaybackService', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    vi.mocked(audioEngine.isPlaying).mockReturnValue(false);
+    vi.mocked(audioEngine.isEnded).mockReturnValue(false);
     vi.mocked(getUserSettings).mockResolvedValue({ enableSmartAutoPlay: false } as never);
     vi.mocked(getSongRadioQueue).mockResolvedValue([]);
     sentEvents = [];
@@ -196,6 +202,8 @@ describe('PlaybackService', () => {
   });
 
   afterEach(() => {
+    service.destroy();
+    vi.useRealTimers();
     vi.mocked(audioEngine.load).mockReset().mockResolvedValue(defaultAudioMeta);
     vi.mocked(sendAudioData)
       .mockReset()
@@ -634,5 +642,260 @@ describe('PlaybackService', () => {
 
     expect(service.getStateSnapshot().upNextSong).toBeNull();
     expect(vi.mocked(audioEngine.preload)).not.toHaveBeenCalledWith('C:/music/30.mp3', 180);
+  });
+
+  it('keeps all optional fades off by default and removes the old unconditional 250ms ramp', async () => {
+    expect(audioEngine.configureAudioFades).toHaveBeenCalledWith(false, 500, 1000);
+    vi.clearAllMocks();
+    await service.play();
+    await service.pause();
+    expect(audioEngine.resume).toHaveBeenCalledOnce();
+    expect(audioEngine.pause).toHaveBeenCalledOnce();
+    expect(audioEngine.setVolumeWithRamp).not.toHaveBeenCalled();
+    expect(
+      vi.mocked(audioEngine.setPlaybackEnvelope).mock.calls.every((call) => call[1] === 0)
+    ).toBe(true);
+    expect(service.getStateSnapshot().volume).toBe(65);
+  });
+
+  it('uses the configured 250ms default only when enabled and prepares gain before resume', async () => {
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    vi.clearAllMocks();
+    let settled = false;
+    const playing = service.play().then(() => {
+      settled = true;
+      return undefined;
+    });
+    expect(audioEngine.setPlaybackEnvelope).toHaveBeenNthCalledWith(1, 0, 0, false);
+    expect(audioEngine.setPlaybackEnvelope).toHaveBeenNthCalledWith(2, 1, 250, false);
+    expect(vi.mocked(audioEngine.setPlaybackEnvelope).mock.invocationCallOrder[1]).toBeLessThan(
+      vi.mocked(audioEngine.resume).mock.invocationCallOrder[0]
+    );
+    await vi.advanceTimersByTimeAsync(249);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await playing;
+    expect(settled).toBe(true);
+  });
+
+  it('settles replaced Play/Pause commands and retargets a playing native envelope without resetting gain', async () => {
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true, playPauseFadeMs: 400 });
+    const first = service.play();
+    vi.mocked(audioEngine.isPlaying).mockReturnValue(true);
+    const paused = service.pause();
+    await first;
+    vi.mocked(audioEngine.setPlaybackEnvelope).mockClear();
+    const last = service.play();
+    await paused;
+    expect(audioEngine.setPlaybackEnvelope).toHaveBeenCalledExactlyOnceWith(1, 400, false);
+    await vi.advanceTimersByTimeAsync(1000);
+    await last;
+    expect(audioEngine.pause).not.toHaveBeenCalled();
+    expect(service.getStateSnapshot().isPlaying).toBe(true);
+  });
+
+  it('keeps the pause request authoritative while native renders its tail', async () => {
+    await service.playSong(10, true);
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    const paused = service.pause();
+    engineCallbacks.tick?.({ position: 13, timestampMs: 1, isPlaying: true });
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+    await vi.advanceTimersByTimeAsync(250);
+    await paused;
+    engineCallbacks.tick?.({ position: 14, timestampMs: 2, isPlaying: true });
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+    engineCallbacks.tick?.({ position: 14, timestampMs: 3, isPlaying: false });
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+    expect(audioEngine.setPlaybackEnvelope).toHaveBeenCalledWith(0, 250, true);
+    expect(audioEngine.pause).not.toHaveBeenCalled();
+  });
+
+  it('cancels a pending native pause on seek and settles its caller', async () => {
+    await service.playSong(10, true);
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    const paused = service.pause();
+    service.seek(44);
+    await paused;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(audioEngine.pause).toHaveBeenCalledOnce();
+    expect(audioEngine.seek).toHaveBeenLastCalledWith(44);
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+  });
+
+  it.each(['stop', 'destroy'] as const)(
+    'settles the active fade on %s without waiting for its timer',
+    async (method) => {
+      vi.useFakeTimers();
+      service.configureAudioFades({ enableAudioFades: true, playPauseFadeMs: 500 });
+      const command = service.play();
+      service[method]();
+      await command;
+      await vi.advanceTimersByTimeAsync(600);
+      expect(audioEngine.pause).not.toHaveBeenCalled();
+    }
+  );
+
+  it('keeps base volume and mute independent from the active playback envelope', async () => {
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    const command = service.play();
+    vi.mocked(audioEngine.setPlaybackEnvelope).mockClear();
+    service.toggleMute(true);
+    service.setVolume(35);
+    expect(audioEngine.setVolume).toHaveBeenLastCalledWith(0);
+    service.toggleMute(false);
+    expect(audioEngine.setVolume).toHaveBeenLastCalledWith(0.35);
+    expect(audioEngine.setPlaybackEnvelope).not.toHaveBeenCalled();
+    expect(service.getStateSnapshot()).toMatchObject({ volume: 35, isMuted: false });
+    await vi.advanceTimersByTimeAsync(250);
+    await command;
+  });
+
+  it('cancels a pause on settings Off and preserves the requested paused state', async () => {
+    await service.playSong(10, true);
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    const command = service.pause();
+    service.configureAudioFades({ enableAudioFades: false, playPauseFadeMs: 450 });
+    await command;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(audioEngine.pause).toHaveBeenCalledOnce();
+    expect(audioEngine.configureAudioFades).toHaveBeenLastCalledWith(false, 500, 1000);
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+    expect(service.getStateSnapshot().volume).toBe(65);
+  });
+
+  it('cannot send an old delayed pause to the next loaded song', async () => {
+    await service.playSong(10, true);
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    const command = service.pause();
+    await service.playSong(20, true);
+    await command;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(audioEngine.pause).not.toHaveBeenCalled();
+    expect(service.getStateSnapshot()).toMatchObject({
+      isPlaying: true,
+      currentSong: { songId: 20 }
+    });
+  });
+
+  it('honors Pause arriving while the new song metadata is still loading', async () => {
+    const metadata = createDeferred<SongData>();
+    vi.mocked(sendAudioData).mockImplementation((id) =>
+      id === 20 ? metadata.promise : Promise.resolve(makeSongData(id))
+    );
+    const loading = service.playSong(20, true);
+    await service.pause();
+    metadata.resolve(makeSongData(20));
+    await loading;
+    expect(audioEngine.load).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ autoPlay: false })
+    );
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+  });
+
+  it('honors Play arriving during a paused load without resuming the old song', async () => {
+    const metadata = createDeferred<SongData>();
+    vi.mocked(sendAudioData).mockImplementation((id) =>
+      id === 20 ? metadata.promise : Promise.resolve(makeSongData(id))
+    );
+    vi.mocked(audioEngine.resume).mockClear();
+    const loading = service.playSong(20, false);
+    await service.play();
+    expect(audioEngine.resume).not.toHaveBeenCalled();
+    metadata.resolve(makeSongData(20));
+    await loading;
+    expect(audioEngine.load).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ autoPlay: true })
+    );
+    expect(service.getStateSnapshot().isPlaying).toBe(true);
+  });
+
+  it('restarts an enabled repeated track through native load to prepare its introduction', async () => {
+    await service.playSong(10, true);
+    service.setRepeatMode('repeat-1');
+    service.configureAudioFades({ enableAudioFades: true });
+    vi.mocked(audioEngine.load).mockClear();
+    engineCallbacks.ended?.();
+    await flushMicrotasks();
+    expect(audioEngine.load).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ autoPlay: true })
+    );
+    expect(service.getStateSnapshot()).toMatchObject({
+      currentSong: { songId: 10 },
+      isPlaying: true
+    });
+  });
+
+  it('preserves a requested pause across a gapless transition, including after the native pause tick', async () => {
+    await service.playSong(10, true);
+    await flushMicrotasks();
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    const paused = service.pause();
+    engineCallbacks.tick?.({ position: 0.1, timestampMs: 1, isPlaying: false });
+    engineCallbacks.transitioned?.('C:/music/20.mp3');
+    await vi.advanceTimersByTimeAsync(250);
+    await paused;
+    expect(service.getStateSnapshot()).toMatchObject({
+      currentSong: { songId: 20 },
+      isPlaying: false
+    });
+    expect(audioEngine.pause).not.toHaveBeenCalled();
+  });
+
+  it('settles the pending fade on native error and can play again', async () => {
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    const playing = service.play();
+    engineCallbacks.error?.('Device unavailable');
+    await playing;
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+    const retry = service.play();
+    await vi.advanceTimersByTimeAsync(250);
+    await retry;
+    expect(service.getStateSnapshot().isPlaying).toBe(true);
+  });
+
+  it('restarts cleanly if the file ends before a requested pause ramp finishes', async () => {
+    await service.playSong(10, true);
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    const paused = service.pause();
+    engineCallbacks.ended?.();
+    await paused;
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+    vi.mocked(audioEngine.isEnded).mockReturnValue(true);
+    vi.mocked(audioEngine.load).mockClear();
+    await service.play();
+    expect(audioEngine.load).toHaveBeenCalledOnce();
+    expect(service.getStateSnapshot()).toMatchObject({
+      currentSong: { songId: 10 },
+      isPlaying: true
+    });
+  });
+
+  it('rolls back a failed resume without leaving a pending transition', async () => {
+    vi.useFakeTimers();
+    service.configureAudioFades({ enableAudioFades: true });
+    vi.mocked(audioEngine.resume).mockImplementationOnce(() => {
+      throw new Error('Device lost');
+    });
+    await expect(service.play()).rejects.toThrow('Device lost');
+    expect(service.getStateSnapshot().isPlaying).toBe(false);
+    expect(audioEngine.pause).toHaveBeenCalledOnce();
+    expect(sentEvents.some(({ channel }) => channel === 'playback/error')).toBe(true);
+    const retry = service.play();
+    await vi.advanceTimersByTimeAsync(250);
+    await retry;
+    expect(service.getStateSnapshot().isPlaying).toBe(true);
   });
 });

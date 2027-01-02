@@ -626,6 +626,10 @@ declare global {
   type ScrollingTitleArea = 'playlist' | 'album' | 'genre' | 'search';
 
   interface Preferences {
+    enableAudioFades: boolean;
+    trackFadeInMs: number;
+    trackFadeOutMs: number;
+    playPauseFadeMs: number;
     seekbarScrollInterval: number;
     isSongIndexingEnabled: boolean;
     doNotShowBlacklistSongConfirm: boolean;

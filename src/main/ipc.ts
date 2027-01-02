@@ -254,14 +254,24 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
     // ipcMain.handle('app/saveUserData', (_, dataType: UserDataTypes, data: string) =>
     //   saveUserData(dataType, data)
     // );
-    ipcMain.handle('app/saveUserSettings', (_, settings: UserSettingsUpdate) => {
+    ipcMain.handle('app/saveUserSettings', async (_, settings: UserSettingsUpdate) => {
       if (typeof settings.hideWindowOnClose === 'boolean') {
         updateHideWindowOnClose(settings.hideWindowOnClose);
       }
       if (settings.enableDiscordRPC === false) {
         void clearDiscordRpcActivity(true);
       }
-      return saveUserSettings(settings);
+      await saveUserSettings(settings);
+      if (
+        settings.uiPreferences &&
+        ['enableAudioFades', 'trackFadeInMs', 'trackFadeOutMs', 'playPauseFadeMs'].some((key) =>
+          Object.hasOwn(settings.uiPreferences!, key)
+        )
+      ) {
+        await playbackService.whenReady();
+        const saved = await getUserSettings();
+        playbackService.configureAudioFades(saved.uiPreferences);
+      }
     });
 
     ipcMain.handle('app/updateTraySingleClickBehavior', (_, enable: boolean) =>
