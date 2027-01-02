@@ -15,3 +15,10 @@ if (uatUserData) {
 } else {
   app.setPath('userData', path.join(app.getPath('appData'), 'nora'));
 }
+
+// This module is evaluated before the database import in main.ts. A second
+// process must exit here: PGlite cannot safely open the same data directory twice.
+if (!app.requestSingleInstanceLock()) {
+  console.warn('Another NoraX instance is already active. Exiting before database initialization.');
+  app.exit(0);
+}

@@ -131,11 +131,8 @@ let currentWindowZoomFactor = MAIN_WINDOW_DEFAULT_ZOOM_FACTOR;
 // / / / / / / INITIALIZATION / / / / / / /
 
 // Behaviour on second instance for parent process
-const hasSingleInstanceLock = app.requestSingleInstanceLock();
-if (!hasSingleInstanceLock) {
-  logger.warn('Another app instance is currently active. Quitting this instance.');
-  app.quit();
-} else app.on('second-instance', handleSecondInstances);
+// The lock is acquired by anchorUserData before any database module executes.
+app.on('second-instance', handleSecondInstances);
 
 export const IS_DEVELOPMENT = !app.isPackaged || process.env.NODE_ENV === 'development';
 
