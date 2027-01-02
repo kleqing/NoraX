@@ -18,6 +18,7 @@ use symphonia::core::units::{Time, Timestamp};
 use symphonia::default::get_probe;
 
 use crate::devices::DeviceManager;
+use crate::fades::{FadeConfig, FadeRuntime};
 use crate::dsp::EqChain;
 use crate::resampler::SpeedResampler;
 use crate::ring_buffer::SpscRingBuffer;
@@ -31,6 +32,9 @@ pub struct AudioMetadata {
     pub sample_rate: u32,
     pub channels: u32,
 }
+
+#[cfg(test)]
+mod fade_callback_tests;
 
 #[derive(Clone, Debug)]
 pub struct VolumeState {
@@ -84,6 +88,7 @@ pub struct DecoderState {
     pub presented_frames: Arc<AtomicU64>,
     pub volume: Arc<Mutex<VolumeState>>,
     pub volume_cache: Arc<AtomicU32>,
+    pub fades: Arc<Mutex<FadeRuntime>>,
     pub playback_rate: Arc<Mutex<f32>>,
     pub seek_request: Arc<Mutex<Option<f64>>>,
 }
@@ -100,6 +105,7 @@ impl DecoderState {
             presented_frames: Arc::new(AtomicU64::new(0)),
             volume: Arc::new(Mutex::new(VolumeState::new(1.0))),
             volume_cache: Arc::new(AtomicU32::new(1.0f32.to_bits())),
+            fades: Arc::new(Mutex::new(FadeRuntime::default())),
             playback_rate: Arc::new(Mutex::new(1.0)),
             seek_request: Arc::new(Mutex::new(None)),
         }
@@ -116,6 +122,7 @@ pub struct ActiveTrackInfo {
 pub struct StandbyTrack {
     pub file_path: String,
     pub duration_secs: f64,
+    pub duration_known: bool,
     pub source_sample_rate: u32,
     pub source_channels: u16,
     pub ring_buffer: Arc<SpscRingBuffer>,
@@ -322,6 +329,7 @@ impl PlayerEngine {
             0.0
         };
 
+        let duration_known = duration_secs.is_finite() && duration_secs > 0.0;
         if duration_secs <= 0.0 {
             if let Some(fb) = fallback_duration {
                 if fb > 0.0 {
@@ -380,6 +388,7 @@ impl PlayerEngine {
         let standby = StandbyTrack {
             file_path: file_path.to_string(),
             duration_secs,
+            duration_known,
             source_sample_rate,
             source_channels,
             ring_buffer: standby_ring_buffer,
@@ -453,6 +462,7 @@ impl PlayerEngine {
             0.0
         };
 
+        let duration_known = duration_secs.is_finite() && duration_secs > 0.0;
         if duration_secs <= 0.0 {
             if let Some(fb) = fallback_duration {
                 if fb > 0.0 {
@@ -492,6 +502,8 @@ impl PlayerEngine {
         let volume_cache = Arc::new(AtomicU32::new(clamped_vol.to_bits()));
         let playback_rate_lock = Arc::new(Mutex::new(playback_rate.clamp(0.25, 4.0)));
         let seek_request = Arc::new(Mutex::new(None));
+        let fades = self.state.lock().unwrap().fades.clone();
+        fades.lock().unwrap().begin_track(duration_secs, duration_known, output_sample_rate, playback_rate, auto_play);
 
         {
             let mut st = self.state.lock().unwrap();
@@ -603,6 +615,7 @@ impl PlayerEngine {
             presented_frames,
             volume_lock,
             volume_cache,
+            fades,
             self.eq_chain.clone(),
             on_end,
             self.on_transitioned_cb.clone(),
@@ -789,8 +802,8 @@ impl PlayerEngine {
         }
     }
 
-    /// Real-time CPAL audio output callback: lock-free, zero allocation, strict deadline.
-    fn audio_callback_f32(
+    /// Real-time output callback: bounded stack scratch, try-locks only, no per-frame allocation.
+    pub(crate) fn audio_callback_f32(
         data: &mut [f32],
         device_channels: usize,
         current_ring_buffer: &mut Arc<SpscRingBuffer>,
@@ -804,66 +817,76 @@ impl PlayerEngine {
         presented_frames: &Arc<AtomicU64>,
         volume_lock: &Arc<Mutex<VolumeState>>,
         volume_cache: &Arc<AtomicU32>,
+        fade_state: &Arc<Mutex<FadeRuntime>>,
         eq_chain: &Arc<Mutex<EqChain>>,
         on_end: &Option<Arc<dyn Fn() + Send + Sync + 'static>>,
         on_transitioned: &Option<Arc<dyn Fn(String) + Send + Sync + 'static>>,
     ) {
-        if current_active_stop.load(Ordering::Relaxed) || !is_playing.load(Ordering::Relaxed) {
+        if device_channels == 0
+            || current_active_stop.load(Ordering::Relaxed)
+            || !is_playing.load(Ordering::Relaxed)
+        {
             data.fill(0.0);
             return;
         }
-
+        // Setters hold this small state only while changing scalar parameters.
+        // A contested callback emits silence without draining PCM or blocking;
+        // in particular it never falls back to a full-volume first track buffer.
+        let Ok(mut fades) = fade_state.try_lock() else {
+            data.fill(0.0);
+            return;
+        };
         let frames_needed = data.len() / device_channels;
-        let mut stereo_scratch = [0.0f32; 1024]; // Stack buffer for up to 512 stereo frames
-
+        let mut stereo_scratch = [0.0f32; 1024];
         let mut frames_processed = 0;
         let mut vol_lock = volume_lock.try_lock();
-        let mut transitioned = false;
-
         while frames_processed < frames_needed {
-            let chunk_frames = (frames_needed - frames_processed).min(512);
+            if fades.frames_until_pause() == Some(0) {
+                is_playing.store(false, Ordering::Release);
+                data[frames_processed * device_channels..].fill(0.0);
+                break;
+            }
+            let until_pause = fades.frames_until_pause().unwrap_or(u64::MAX).min(512) as usize;
+            let chunk_frames = (frames_needed - frames_processed).min(512).min(until_pause);
             let samples_to_read = chunk_frames * 2;
-
             let popped = current_ring_buffer.pop_slice(&mut stereo_scratch[..samples_to_read]);
+            let mut valid_frames = popped / 2;
+            let mut next_track = None;
+            let mut ended_this_chunk = false;
             if popped < samples_to_read {
                 stereo_scratch[popped..samples_to_read].fill(0.0);
-
                 if current_ring_buffer.is_eof_and_empty() {
                     if has_standby.load(Ordering::Acquire) {
-                        if let Ok(mut standby_guard) = standby_slot.try_lock() {
+                        if let (Ok(mut st), Ok(mut standby_guard)) =
+                            (state.try_lock(), standby_slot.try_lock())
+                        {
                             if let Some(standby) = standby_guard.take() {
                                 has_standby.store(false, Ordering::Release);
-                                // Stop previous track worker
                                 current_active_stop.store(true, Ordering::Release);
-
-                                // Swap active buffer and stop signal
                                 *current_ring_buffer = standby.ring_buffer.clone();
                                 *current_active_stop = standby.stop_signal.clone();
-
-                                // Drain remainder of this chunk from standby buffer
-                                let needed_more = samples_to_read - popped;
-                                let popped_next = current_ring_buffer.pop_slice(&mut stereo_scratch[popped..samples_to_read]);
-                                if popped_next < needed_more {
-                                    stereo_scratch[popped + popped_next..samples_to_read].fill(0.0);
-                                }
-
-                                // Reset presented frames to frames read from the next track
-                                let next_frames = (popped_next / 2) as u64;
-                                presented_frames.store(next_frames, Ordering::Release);
-
-                                // Update decoder state with standby track info
-                                if let Ok(mut st) = state.try_lock() {
-                                    st.duration_secs = standby.duration_secs;
-                                    st.source_sample_rate = standby.source_sample_rate;
-                                    st.source_channels = standby.source_channels;
-                                    st.is_ended.store(false, Ordering::Release);
-                                    st.seek_request = standby.seek_request;
-                                    st.playback_rate = standby.playback_rate;
-                                }
-
+                                let popped_next = current_ring_buffer
+                                    .pop_slice(&mut stereo_scratch[popped..samples_to_read]);
+                                stereo_scratch[popped + popped_next..samples_to_read].fill(0.0);
+                                valid_frames += popped_next / 2;
+                                let rate = standby
+                                    .playback_rate
+                                    .try_lock()
+                                    .map(|r| *r)
+                                    .unwrap_or(fades.playback_rate);
+                                next_track = Some((
+                                    popped / 2,
+                                    standby.duration_secs,
+                                    standby.duration_known,
+                                    rate,
+                                ));
+                                st.duration_secs = standby.duration_secs;
+                                st.source_sample_rate = standby.source_sample_rate;
+                                st.source_channels = standby.source_channels;
+                                st.is_ended.store(false, Ordering::Release);
+                                st.seek_request = standby.seek_request;
+                                st.playback_rate = standby.playback_rate;
                                 let next_path = standby.file_path.clone();
-
-                                // Update active track slot
                                 if let Ok(mut active_guard) = active_track_slot.try_lock() {
                                     *active_guard = Some(ActiveTrackInfo {
                                         file_path: standby.file_path,
@@ -872,102 +895,74 @@ impl PlayerEngine {
                                         worker_handle: standby.worker_handle,
                                     });
                                 }
-
-                                // Notify transition
                                 if let Some(ref cb) = on_transitioned {
                                     cb(next_path);
                                 }
-
-                                transitioned = true;
                             }
                         }
-                    } else if !is_ended.swap(true, Ordering::Release) {
-                        is_playing.store(false, Ordering::Release);
-                        if let Some(ref cb) = on_end {
-                            cb();
-                        }
+                    } else {
+                        ended_this_chunk = true;
                     }
                 }
             }
-
-            // Apply 10-band EQ (isolated per-channel)
             if let Ok(mut eq) = eq_chain.try_lock() {
                 eq.process_interleaved_stereo(&mut stereo_scratch[..samples_to_read]);
             }
-
-            // Write to device channels with perceptual quadratic volume scaling and smooth ramping
             let data_offset = frames_processed * device_channels;
-
-            if let Ok(ref mut v) = vol_lock {
-                if v.remaining_frames > 0 {
-                    // Frame-by-frame interpolation during ramping
-                    for f in 0..chunk_frames {
-                        if v.remaining_frames > 0 {
-                            v.current += v.step;
-                            v.remaining_frames -= 1;
-                            if v.remaining_frames == 0 {
-                                v.current = v.target;
-                                v.step = 0.0;
-                            }
-                        }
-                        let gain = v.current * v.current;
-                        let l = (stereo_scratch[f * 2] * gain).clamp(-1.0, 1.0);
-                        let r = (stereo_scratch[f * 2 + 1] * gain).clamp(-1.0, 1.0);
-
-                        let out_frame = &mut data[data_offset + f * device_channels..data_offset + (f + 1) * device_channels];
-                        out_frame[0] = l;
-                        if device_channels > 1 {
-                            out_frame[1] = r;
-                        }
-                        for ch in 2..device_channels {
-                            out_frame[ch] = 0.0;
-                        }
-                    }
-                    volume_cache.store(v.current.to_bits(), Ordering::Relaxed);
-                } else {
-                    // Constant volume: compute quadratic gain once for the entire chunk
-                    let gain = v.current * v.current;
-                    volume_cache.store(v.current.to_bits(), Ordering::Relaxed);
-
-                    for f in 0..chunk_frames {
-                        let l = (stereo_scratch[f * 2] * gain).clamp(-1.0, 1.0);
-                        let r = (stereo_scratch[f * 2 + 1] * gain).clamp(-1.0, 1.0);
-
-                        let out_frame = &mut data[data_offset + f * device_channels..data_offset + (f + 1) * device_channels];
-                        out_frame[0] = l;
-                        if device_channels > 1 {
-                            out_frame[1] = r;
-                        }
-                        for ch in 2..device_channels {
-                            out_frame[ch] = 0.0;
-                        }
+            let mut pause_now = false;
+            for frame in 0..chunk_frames {
+                if let Some((boundary, duration, known, rate)) = next_track {
+                    if frame == boundary {
+                        fades.begin_next_track(duration, known, rate);
                     }
                 }
-            } else {
-                // If mutex is contested, fallback to volume_cache to prevent glitches/blasts
-                let fallback_vol = f32::from_bits(volume_cache.load(Ordering::Relaxed));
-                let gain = fallback_vol * fallback_vol;
-
-                for f in 0..chunk_frames {
-                    let l = (stereo_scratch[f * 2] * gain).clamp(-1.0, 1.0);
-                    let r = (stereo_scratch[f * 2 + 1] * gain).clamp(-1.0, 1.0);
-
-                    let out_frame = &mut data[data_offset + f * device_channels..data_offset + (f + 1) * device_channels];
-                    out_frame[0] = l;
-                    if device_channels > 1 {
-                        out_frame[1] = r;
+                let volume = if let Ok(ref mut v) = vol_lock {
+                    if v.remaining_frames > 0 {
+                        v.current += v.step;
+                        v.remaining_frames -= 1;
+                        if v.remaining_frames == 0 {
+                            v.current = v.target;
+                            v.step = 0.0;
+                        }
                     }
-                    for ch in 2..device_channels {
-                        out_frame[ch] = 0.0;
-                    }
+                    v.current
+                } else {
+                    f32::from_bits(volume_cache.load(Ordering::Relaxed))
+                };
+                let gain = volume * volume * fades.gain();
+                let out = &mut data[data_offset + frame * device_channels
+                    ..data_offset + (frame + 1) * device_channels];
+                out[0] = (stereo_scratch[frame * 2] * gain).clamp(-1.0, 1.0);
+                if device_channels > 1 {
+                    out[1] = (stereo_scratch[frame * 2 + 1] * gain).clamp(-1.0, 1.0);
+                }
+                for channel in 2..device_channels {
+                    out[channel] = 0.0;
+                }
+                if frame < valid_frames {
+                    pause_now = fades.advance();
                 }
             }
-
+            if let Ok(ref v) = vol_lock {
+                volume_cache.store(v.current.to_bits(), Ordering::Relaxed);
+            }
             frames_processed += chunk_frames;
-        }
-
-        if !transitioned {
-            presented_frames.fetch_add(frames_needed as u64, Ordering::Relaxed);
+            // Presented frames represent media time, including playback rate, and
+            // reset exactly at a boundary even when it is in the middle of a buffer.
+            presented_frames.store(
+                (fades.media_position * fades.sample_rate as f64).round() as u64,
+                Ordering::Release,
+            );
+            if pause_now || ended_this_chunk {
+                is_playing.store(false, Ordering::Release);
+                data[frames_processed * device_channels..].fill(0.0);
+                if ended_this_chunk && !is_ended.swap(true, Ordering::Release) {
+                    if let Some(ref cb) = on_end {
+                        cb();
+                    }
+                }
+                break;
+            }
         }
     }
 
@@ -1034,6 +1029,7 @@ impl PlayerEngine {
         presented_frames: Arc<AtomicU64>,
         volume_lock: Arc<Mutex<VolumeState>>,
         volume_cache: Arc<AtomicU32>,
+        fades: Arc<Mutex<FadeRuntime>>,
         eq_chain: Arc<Mutex<EqChain>>,
         on_end: Option<Arc<dyn Fn() + Send + Sync + 'static>>,
         on_transitioned: Option<Arc<dyn Fn(String) + Send + Sync + 'static>>,
@@ -1061,6 +1057,7 @@ impl PlayerEngine {
                             &presented_frames,
                             &volume_lock,
                             &volume_cache,
+                            &fades,
                             &eq_chain,
                             &on_end,
                             &on_transitioned,
@@ -1258,6 +1255,7 @@ impl PlayerEngine {
                 st.presented_frames.clone(),
                 st.volume.clone(),
                 st.volume_cache.clone(),
+                st.fades.clone(),
                 self.eq_chain.clone(),
                 self.on_end_cb.clone(),
                 self.on_transitioned_cb.clone(),
@@ -1279,6 +1277,7 @@ impl PlayerEngine {
 
             let current_pos = self.get_position();
             let was_playing = self.is_playing();
+            let fade_snapshot = self.state.lock().unwrap().fades.lock().unwrap().clone();
             let volume = self.state.lock().unwrap().volume.lock().unwrap().target;
             let rate = *self.state.lock().unwrap().playback_rate.lock().unwrap();
             let on_end = self.on_end_cb.clone();
@@ -1287,7 +1286,7 @@ impl PlayerEngine {
 
             self.load_file_internal(
                 &file_path,
-                was_playing,
+                false,
                 volume,
                 rate,
                 Some(duration),
@@ -1297,6 +1296,11 @@ impl PlayerEngine {
             )?;
 
             self.seek(current_pos);
+            let st = self.state.lock().unwrap();
+            let mut fades = st.fades.lock().unwrap();
+            *fades = fade_snapshot;
+            fades.change_sample_rate(new_output_sample_rate);
+            st.is_playing.store(was_playing, Ordering::Release);
             Ok(())
         }
     }
@@ -1317,6 +1321,7 @@ impl PlayerEngine {
         }
         let mut req = st.seek_request.lock().unwrap();
         *req = Some(target);
+        st.fades.lock().unwrap().seek(target);
     }
 
     pub fn set_volume(&self, volume: f32) {
@@ -1346,8 +1351,47 @@ impl PlayerEngine {
         };
     }
 
+    pub fn configure_audio_fades(
+        &self,
+        enabled: bool,
+        fade_in_ms: u32,
+        fade_out_ms: u32,
+    ) -> Result<(), String> {
+        let config = FadeConfig::validated(enabled, fade_in_ms, fade_out_ms)?;
+        let fades = self.state.lock().unwrap().fades.clone();
+        fades.lock().unwrap().configure(config);
+        Ok(())
+    }
+
+    pub fn set_playback_envelope(
+        &self,
+        target: f64,
+        duration_ms: u32,
+        pause_after: bool,
+    ) -> Result<(), String> {
+        if !target.is_finite() || !(0.0..=1.0).contains(&target) {
+            return Err("Playback envelope target must be finite and in 0..1".into());
+        }
+        if duration_ms != 0 && (!(50..=500).contains(&duration_ms) || duration_ms % 50 != 0) {
+            return Err("Playback envelope duration must be 0 or 50..500 ms in 50 ms steps".into());
+        }
+        let (fades, playing) = {
+            let st = self.state.lock().unwrap();
+            (st.fades.clone(), st.is_playing.clone())
+        };
+        fades
+            .lock()
+            .unwrap()
+            .set_playback(target as f32, duration_ms, pause_after);
+        if pause_after && target == 0.0 && duration_ms == 0 {
+            playing.store(false, Ordering::Release);
+        }
+        Ok(())
+    }
+
     pub fn set_playback_rate(&self, rate: f32) {
         let clamped = rate.clamp(0.25, 4.0);
+        self.state.lock().unwrap().fades.lock().unwrap().change_rate(clamped);
         let rate_lock = self.state.lock().unwrap().playback_rate.clone();
         if let Ok(mut r) = rate_lock.lock() {
             *r = clamped;

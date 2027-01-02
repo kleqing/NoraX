@@ -1,3 +1,8 @@
+import {
+  DEFAULT_AUDIO_FADE_SETTINGS,
+  normalizeAudioFadeSettings,
+  type AudioFadeSettings
+} from '@common/audioFades';
 import { BrowserWindow } from 'electron';
 
 import audioEngine, { type EngineTickPayload } from '../core/audioEngine';
@@ -19,7 +24,6 @@ import type {
   QueueStateSnapshot
 } from './types';
 
-const AUDIO_FADE_DURATION_MS = 250;
 const MAX_CONSECUTIVE_LOAD_FAILURES = 3;
 
 export interface PlaybackServiceDeps {
@@ -54,6 +58,7 @@ export class PlaybackService {
   private loadGeneration = 0;
   private preloadSequenceId = 0;
   private isLoadInProgress = false;
+  private pendingLoadPlaybackIntent: boolean | null = null;
   private suppressQueuePositionLoad = false;
   private nativeOperationChain: Promise<void> = Promise.resolve();
   private latestLoadPromise: Promise<AudioPlayerData | null> | null = null;
@@ -71,6 +76,10 @@ export class PlaybackService {
   private selectedAudioDevice = '';
 
   private activeFadeTimeout: ReturnType<typeof setTimeout> | null = null;
+  private settleActiveFade: (() => void) | null = null;
+  private playbackCommandGeneration = 0;
+  private audioFadeSettings: AudioFadeSettings = { ...DEFAULT_AUDIO_FADE_SETTINGS };
+  private pendingNativePause = false;
   private lastPositionSaveMs = 0;
   private deps: PlaybackServiceDeps | null = null;
 
@@ -93,9 +102,10 @@ export class PlaybackService {
   private async performInitialize(): Promise<void> {
     this.initialized = true;
 
-    const [{ preferences, session, queue }, eqPreset] = await Promise.all([
+    const [{ preferences, session, queue }, eqPreset, settings] = await Promise.all([
       this.persistence.hydrate(),
-      getUserEqualizerPreset().catch(() => null)
+      getUserEqualizerPreset().catch(() => null),
+      getUserSettings().catch(() => null)
     ]);
 
     this.volume = preferences.volume;
@@ -104,6 +114,7 @@ export class PlaybackService {
     this.isShuffling = preferences.isShuffling;
     this.playbackRate = preferences.playbackRate;
     this.selectedAudioDevice = preferences.selectedAudioDevice;
+    this.configureAudioFades(settings?.uiPreferences);
 
     if (queue.songIds.length > 0) {
       this.queue.replaceQueue(queue.songIds, queue.position, true, queue.metadata ?? undefined);
@@ -184,6 +195,8 @@ export class PlaybackService {
     });
 
     audioEngine.onError((message) => {
+      this.cancelPlaybackTransition();
+      this.pendingNativePause = false;
       logger.error('[PlaybackService] Native audio engine error', { message });
       this.isPlaying = false;
       this.listening.onPause(this.position);
@@ -200,7 +213,12 @@ export class PlaybackService {
 
     audioEngine.onTick((tick: EngineTickPayload) => {
       this.position = tick.position;
-      this.isPlaying = tick.isPlaying;
+      // During a fade, isPlaying is the user's requested state. A native tick
+      // may still be rendering the tail of Pause and must not reverse it.
+      if (this.pendingNativePause && !tick.isPlaying) this.pendingNativePause = false;
+      if (!this.isLoadInProgress && !this.isPlaybackTransitioning && !this.pendingNativePause) {
+        this.isPlaying = tick.isPlaying;
+      }
 
       const now = Date.now();
       if (tick.isPlaying && now - this.lastPositionSaveMs >= 2000) {
@@ -212,7 +230,7 @@ export class PlaybackService {
         const payload: PlaybackPositionTick = {
           position: tick.position,
           timestampMs: tick.timestampMs,
-          isPlaying: tick.isPlaying
+          isPlaying: this.isPlaying
         };
         this.emitToRenderer('playback/positionTick', payload);
       }
@@ -332,6 +350,7 @@ export class PlaybackService {
 
   async playUnknownSource(filePath: string, autoPlay = true): Promise<AudioPlayerData> {
     const generation = this.beginLoadRequest();
+    this.pendingLoadPlaybackIntent = autoPlay;
     const cleanPath = removeDefaultAppProtocolFromFilePath(filePath);
     let songData: AudioPlayerData;
     try {
@@ -360,29 +379,42 @@ export class PlaybackService {
   }
 
   async play(): Promise<void> {
+    if (this.isLoadInProgress) {
+      this.pendingLoadPlaybackIntent = true;
+      return;
+    }
     if (!this.currentSong) return;
     if (this.isPlaying) return;
+    if (audioEngine.isEnded()) {
+      await this.loadSongData(this.currentSong, { autoPlay: true, recordHistory: false });
+      return;
+    }
 
+    const command = this.beginPlaybackTransition();
+    this.pendingNativePause = false;
     this.isPlaying = true;
-    this.isPlaybackTransitioning = true;
     this.listening.onPlay(this.position);
     audioEngine.setPlaybackStatus('playing', this.position);
     this.deps?.onPlaybackStateSideEffects?.(true);
     this.emitStateChanged();
 
     try {
-      await this.fadeInNative();
+      await this.fadeInNative(command);
+    } catch (error) {
+      if (command === this.playbackCommandGeneration) this.rollbackPlaybackTransition(error);
+      throw error;
     } finally {
-      this.isPlaybackTransitioning = false;
+      if (command === this.playbackCommandGeneration) this.isPlaybackTransitioning = false;
     }
   }
 
   async pause(): Promise<void> {
+    if (this.isLoadInProgress) this.pendingLoadPlaybackIntent = false;
     if (!this.isPlaying) return;
 
+    const command = this.beginPlaybackTransition();
     this.position = audioEngine.getPosition();
     this.isPlaying = false;
-    this.isPlaybackTransitioning = true;
     this.listening.onPause(this.position);
     audioEngine.setPlaybackStatus('paused', this.position);
     this.persistence.saveSession({ stoppedPosition: this.position }, 0);
@@ -390,13 +422,26 @@ export class PlaybackService {
     this.emitStateChanged();
 
     try {
-      await this.fadeOutNative();
+      await this.fadeOutNative(command);
+      if (command === this.playbackCommandGeneration) {
+        this.position = audioEngine.getPosition();
+        this.persistence.saveSession({ stoppedPosition: this.position }, 0);
+      }
+    } catch (error) {
+      if (command === this.playbackCommandGeneration) this.rollbackPlaybackTransition(error);
+      throw error;
     } finally {
-      this.isPlaybackTransitioning = false;
+      if (command === this.playbackCommandGeneration) this.isPlaybackTransitioning = false;
     }
   }
 
   async togglePlayback(forcePlay?: boolean): Promise<void> {
+    if (this.isLoadInProgress) {
+      const shouldPlay = forcePlay ?? !(this.pendingLoadPlaybackIntent ?? this.isPlaying);
+      if (shouldPlay) await this.play();
+      else await this.pause();
+      return;
+    }
     if (!this.currentSong) {
       if (this.queue.currentSongId !== null) {
         await this.loadSongById(this.queue.currentSongId, { autoPlay: true });
@@ -440,6 +485,11 @@ export class PlaybackService {
   }
 
   seek(positionSecs: number): void {
+    const wasPausing = this.pendingNativePause || this.isPlaybackTransitioning;
+    this.cancelPlaybackTransition();
+    this.pendingNativePause = false;
+    if (wasPausing && !this.isPlaying) audioEngine.pause();
+    audioEngine.setPlaybackEnvelope(this.isPlaying ? 1 : 0, 0, false);
     const clamped = Math.max(
       0,
       this.duration > 0 ? Math.min(positionSecs, this.duration) : positionSecs
@@ -535,6 +585,23 @@ export class PlaybackService {
     audioEngine.setVolume(effective);
     this.persistence.savePreferences({ volume: clamped });
     this.emitStateChanged();
+  }
+
+  /** Main owns this configuration, including when no renderer is mounted. */
+  configureAudioFades(settings?: Partial<AudioFadeSettings> | null): void {
+    const next = normalizeAudioFadeSettings(settings);
+    const wasTransitioning = this.isPlaybackTransitioning || this.pendingNativePause;
+    this.audioFadeSettings = next;
+    audioEngine.configureAudioFades(next.enableAudioFades, next.trackFadeInMs, next.trackFadeOutMs);
+    if (wasTransitioning) {
+      this.cancelPlaybackTransition();
+      this.pendingNativePause = false;
+      // A configuration change cancels the old command, while preserving its
+      // latest requested play/pause state. No delayed pause can reach a new song.
+      if (!this.isPlaying) audioEngine.pause();
+      audioEngine.setPlaybackEnvelope(this.isPlaying ? 1 : 0, 0, false);
+      this.emitStateChanged();
+    }
   }
 
   toggleMute(forceMuted?: boolean): void {
@@ -716,10 +783,7 @@ export class PlaybackService {
   }
 
   destroy(): void {
-    if (this.activeFadeTimeout) {
-      clearTimeout(this.activeFadeTimeout);
-      this.activeFadeTimeout = null;
-    }
+    this.cancelPlaybackTransition();
     this.persistence.dispose();
     this.listening.stopCurrentSession(false).catch((err) => {
       logger.debug('Failed to stop listening session on destroy.', { error: err });
@@ -732,10 +796,9 @@ export class PlaybackService {
   private invalidateLoadRequests(): number {
     const generation = ++this.loadGeneration;
     this.preloadSequenceId += 1;
-    if (this.activeFadeTimeout) {
-      clearTimeout(this.activeFadeTimeout);
-      this.activeFadeTimeout = null;
-    }
+    this.cancelPlaybackTransition();
+    this.pendingNativePause = false;
+    this.pendingLoadPlaybackIntent = null;
     return generation;
   }
 
@@ -773,6 +836,7 @@ export class PlaybackService {
     } = {}
   ): Promise<AudioPlayerData | null> {
     const generation = this.beginLoadRequest();
+    this.pendingLoadPlaybackIntent = options.autoPlay ?? true;
     const loadPromise = this.performLoadSongById(generation, songId, options);
     this.latestLoadPromise = loadPromise;
     return loadPromise;
@@ -812,16 +876,20 @@ export class PlaybackService {
     } = {},
     generation = this.beginLoadRequest()
   ): Promise<AudioPlayerData | null> {
+    if (generation === this.loadGeneration && this.pendingLoadPlaybackIntent === null) {
+      this.pendingLoadPlaybackIntent = options.autoPlay ?? true;
+    }
     try {
       return await this.enqueueNativeOperation(async () => {
         if (generation !== this.loadGeneration) return null;
 
         const rawPath = removeDefaultAppProtocolFromFilePath(songData.path);
         const effectiveVolume = this.isMuted ? 0 : this.volume / 100;
-        const autoPlay = options.autoPlay ?? true;
+        const autoPlay = this.pendingLoadPlaybackIntent ?? options.autoPlay ?? true;
+        const seekAfterLoad = Boolean(options.startPositionSecs && options.startPositionSecs > 0);
 
         const meta = await audioEngine.load(rawPath, {
-          autoPlay,
+          autoPlay: autoPlay && !seekAfterLoad,
           volume: effectiveVolume,
           playbackRate: this.playbackRate,
           fallbackDuration: songData.duration,
@@ -838,6 +906,8 @@ export class PlaybackService {
         // the stale request's state; the coordinator will run the newer request next.
         if (generation !== this.loadGeneration) return null;
 
+        const finalAutoPlay = this.pendingLoadPlaybackIntent ?? autoPlay;
+
         this.currentSong = songData;
         this.currentLoadedSongId = songData.songId;
         this.consecutiveLoadFailures = 0;
@@ -850,9 +920,17 @@ export class PlaybackService {
           audioEngine.seek(options.startPositionSecs);
         }
 
-        this.isPlaying = autoPlay;
-        audioEngine.setPlaybackStatus(autoPlay ? 'playing' : 'paused', this.position);
-        this.deps?.onPlaybackStateSideEffects?.(autoPlay);
+        if (finalAutoPlay && (seekAfterLoad || !autoPlay)) {
+          audioEngine.setPlaybackEnvelope(1, 0, false);
+          audioEngine.resume();
+        } else if (!finalAutoPlay && autoPlay) {
+          audioEngine.pause();
+        }
+        this.pendingLoadPlaybackIntent = null;
+
+        this.isPlaying = finalAutoPlay;
+        audioEngine.setPlaybackStatus(finalAutoPlay ? 'playing' : 'paused', this.position);
+        this.deps?.onPlaybackStateSideEffects?.(finalAutoPlay);
 
         if (songData.isKnownSource) {
           this.persistence.saveSession(
@@ -866,7 +944,7 @@ export class PlaybackService {
         }
 
         this.listening.startSession(songData, {
-          isPlaying: autoPlay,
+          isPlaying: finalAutoPlay,
           playbackRate: this.playbackRate,
           chosenByUser: options.chosenByUser ?? false
         });
@@ -878,6 +956,9 @@ export class PlaybackService {
       });
     } catch (err) {
       if (generation === this.loadGeneration) {
+        this.cancelPlaybackTransition();
+        this.pendingNativePause = false;
+        this.pendingLoadPlaybackIntent = null;
         this.isLoadInProgress = false;
         this.isTransitioningTracks = false;
       }
@@ -976,7 +1057,7 @@ export class PlaybackService {
       if (generation !== this.loadGeneration) return;
       this.position = 0;
       this.listening.startSession(this.currentSong, {
-        isPlaying: true,
+        isPlaying: this.isPlaying,
         playbackRate: this.playbackRate
       });
       this.emitStateChanged();
@@ -1024,7 +1105,6 @@ export class PlaybackService {
     this.currentLoadedSongId = nextSong.songId;
     this.duration = nextSong.duration;
     this.position = 0;
-    this.isPlaying = true;
     this.isHandlingGaplessTransition = true;
 
     try {
@@ -1047,7 +1127,7 @@ export class PlaybackService {
 
     this.persistence.saveSession({ currentSongId: nextSong.songId, stoppedPosition: 0 }, 0);
     this.listening.startSession(nextSong, {
-      isPlaying: true,
+      isPlaying: this.isPlaying,
       playbackRate: this.playbackRate
     });
 
@@ -1058,6 +1138,13 @@ export class PlaybackService {
 
   private async handleSongEnd(): Promise<void> {
     if (this.isTransitioningTracks || this.isLoadInProgress) return;
+    if (this.pendingNativePause) {
+      this.cancelPlaybackTransition();
+      this.pendingNativePause = false;
+      this.isPlaying = false;
+      this.emitStateChanged();
+      return;
+    }
     const generation = this.loadGeneration;
     this.isTransitioningTracks = true;
     await this.listening.stopCurrentSession(true);
@@ -1068,6 +1155,10 @@ export class PlaybackService {
 
     if (this.repeatMode === 'repeat-1' && this.currentSong) {
       this.isTransitioningTracks = false;
+      if (this.audioFadeSettings.enableAudioFades) {
+        await this.loadSongData(this.currentSong, { autoPlay: true, recordHistory: false });
+        return;
+      }
       this.seek(0);
       await this.play();
       if (generation !== this.loadGeneration) return;
@@ -1120,6 +1211,10 @@ export class PlaybackService {
         }
       }
       this.isTransitioningTracks = false;
+      if (this.audioFadeSettings.enableAudioFades) {
+        await this.loadSongData(this.currentSong, { autoPlay: true, recordHistory: false });
+        return;
+      }
       this.seek(0);
       await this.play();
       this.listening.startSession(this.currentSong, {
@@ -1188,6 +1283,8 @@ export class PlaybackService {
       }
     }
 
+    this.cancelPlaybackTransition();
+    this.pendingNativePause = false;
     audioEngine.pause();
     audioEngine.seek(0);
     this.isPlaying = false;
@@ -1246,35 +1343,81 @@ export class PlaybackService {
     });
   }
 
-  private fadeOutNative(): Promise<void> {
-    if (this.activeFadeTimeout) {
-      clearTimeout(this.activeFadeTimeout);
-      this.activeFadeTimeout = null;
-    }
+  private cancelPlaybackTransition(): void {
+    this.playbackCommandGeneration += 1;
+    if (this.activeFadeTimeout) clearTimeout(this.activeFadeTimeout);
+    this.activeFadeTimeout = null;
+    const settle = this.settleActiveFade;
+    this.settleActiveFade = null;
+    settle?.();
+    this.isPlaybackTransitioning = false;
+  }
+
+  private beginPlaybackTransition(): number {
+    this.cancelPlaybackTransition();
+    this.isPlaybackTransitioning = true;
+    return this.playbackCommandGeneration;
+  }
+
+  private waitForPlaybackRamp(durationMs: number, command: number): Promise<void> {
+    if (!durationMs || command !== this.playbackCommandGeneration) return Promise.resolve();
     return new Promise((resolve) => {
-      audioEngine.setVolumeWithRamp(0, AUDIO_FADE_DURATION_MS);
-      this.activeFadeTimeout = setTimeout(() => {
-        this.activeFadeTimeout = null;
-        audioEngine.pause();
+      const finish = () => {
+        if (this.settleActiveFade === finish) {
+          this.activeFadeTimeout = null;
+          this.settleActiveFade = null;
+        }
         resolve();
-      }, AUDIO_FADE_DURATION_MS);
+      };
+      this.settleActiveFade = finish;
+      // This timer only settles the caller. The native frame envelope owns the
+      // audible pause, so timer throttling cannot pause a later track.
+      this.activeFadeTimeout = setTimeout(finish, durationMs);
     });
   }
 
-  private fadeInNative(): Promise<void> {
-    if (this.activeFadeTimeout) {
-      clearTimeout(this.activeFadeTimeout);
-      this.activeFadeTimeout = null;
+  private fadeOutNative(command: number): Promise<void> {
+    const duration = this.audioFadeSettings.enableAudioFades
+      ? this.audioFadeSettings.playPauseFadeMs
+      : 0;
+    this.pendingNativePause = duration > 0;
+    if (duration > 0) audioEngine.setPlaybackEnvelope(0, duration, true);
+    else {
+      audioEngine.pause();
+      audioEngine.setPlaybackEnvelope(1, 0, false);
     }
-    return new Promise((resolve) => {
-      const target = this.isMuted ? 0 : this.volume / 100;
-      audioEngine.setVolume(0);
-      audioEngine.resume();
-      audioEngine.setVolumeWithRamp(target, AUDIO_FADE_DURATION_MS);
-      this.activeFadeTimeout = setTimeout(() => {
-        this.activeFadeTimeout = null;
-        resolve();
-      }, AUDIO_FADE_DURATION_MS);
+    return this.waitForPlaybackRamp(duration, command);
+  }
+
+  private fadeInNative(command: number): Promise<void> {
+    const duration = this.audioFadeSettings.enableAudioFades
+      ? this.audioFadeSettings.playPauseFadeMs
+      : 0;
+    if (duration > 0 && !audioEngine.isPlaying()) {
+      audioEngine.setPlaybackEnvelope(0, 0, false);
+    }
+    audioEngine.setPlaybackEnvelope(1, duration, false);
+    audioEngine.resume();
+    return this.waitForPlaybackRamp(duration, command);
+  }
+
+  private rollbackPlaybackTransition(error: unknown): void {
+    this.pendingNativePause = false;
+    this.isPlaying = false;
+    try {
+      audioEngine.pause();
+    } catch {
+      // The original resume/device error is the actionable one.
+    }
+    this.listening.onPause(this.position);
+    this.deps?.onPlaybackStateSideEffects?.(false);
+    this.emitStateChanged();
+    this.emitError({
+      code: 'ENGINE_DECODE_ERROR',
+      message: String(error),
+      fatal: true,
+      songId: this.currentSong?.songId,
+      consecutiveFailures: this.consecutiveLoadFailures
     });
   }
 

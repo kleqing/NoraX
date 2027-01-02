@@ -7,6 +7,7 @@ import AccessibilitySettings from './Settings/AccessibilitySettings';
 import AccountsSettings from './Settings/AccountsSettings';
 import AdvancedSettings from './Settings/AdvancedSettings';
 import AppearanceSettings from './Settings/AppearanceSettings';
+import AudioFadesSettings from './Settings/AudioFadesSettings';
 import AudioPlaybackSettings from './Settings/AudioPlaybackSettings';
 import DefaultPageSettings from './Settings/DefaultPageSettings';
 import EqualizerSettings from './Settings/EqualizerSettings';
@@ -59,6 +60,10 @@ const SettingsPage = () => {
           {/* ? AUDIO PLAYBACK SETTINGS */}
           <SettingsSection section="audioplayback">
             <AudioPlaybackSettings />
+          </SettingsSection>
+
+          <SettingsSection section="audiofades">
+            <AudioFadesSettings />
           </SettingsSection>
 
           {/* ? RECOMMENDATION SETTINGS */}

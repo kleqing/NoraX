@@ -1,4 +1,7 @@
+import { DEFAULT_AUDIO_FADE_SETTINGS } from './audioFades';
+
 export const DEFAULT_UI_PREFERENCES: Preferences = {
+  ...DEFAULT_AUDIO_FADE_SETTINGS,
   seekbarScrollInterval: 5,
   isSongIndexingEnabled: false,
   disableBackgroundArtworks: true,

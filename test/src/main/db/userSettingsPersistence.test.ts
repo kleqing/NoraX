@@ -168,4 +168,97 @@ describe('User Settings & Keyboard Shortcuts PGlite Persistence', () => {
     const reset = await getUserKeyboardShortcuts();
     expect(reset.shortcuts).toEqual({});
   });
+
+  it('persists fade durations across Off/On and keeps unrelated preferences', async () => {
+    await saveUserSettings({
+      uiPreferences: {
+        enableAudioFades: true,
+        trackFadeInMs: 1500,
+        trackFadeOutMs: 2500,
+        playPauseFadeMs: 300,
+        hideScrollbars: true
+      }
+    });
+    await saveUserSettings({ uiPreferences: { enableAudioFades: false } });
+    expect((await getUserSettings()).uiPreferences).toMatchObject({
+      enableAudioFades: false,
+      trackFadeInMs: 1500,
+      trackFadeOutMs: 2500,
+      playPauseFadeMs: 300,
+      hideScrollbars: true
+    });
+    await saveUserSettings({ uiPreferences: { enableAudioFades: true } });
+    expect((await getUserSettings()).uiPreferences).toMatchObject({
+      enableAudioFades: true,
+      trackFadeInMs: 1500,
+      trackFadeOutMs: 2500,
+      playPauseFadeMs: 300
+    });
+  });
+
+  it('normalizes invalid fade values before persistence and on legacy reads', async () => {
+    await saveUserSettings({
+      uiPreferences: {
+        enableAudioFades: 'true',
+        trackFadeInMs: Infinity,
+        trackFadeOutMs: 45_000,
+        playPauseFadeMs: 123.5
+      } as unknown as Preferences
+    });
+    const stored = await testDb.query.userSettings.findFirst();
+    expect(stored?.uiPreferences).toMatchObject({
+      enableAudioFades: false,
+      trackFadeInMs: 500,
+      trackFadeOutMs: 5000,
+      playPauseFadeMs: 100
+    });
+    await testDb.update(userSettings).set({
+      uiPreferences: {
+        trackFadeInMs: 'oops',
+        trackFadeOutMs: null,
+        playPauseFadeMs: -100,
+        hideScrollbars: true
+      } as unknown as Preferences
+    });
+    expect((await getUserSettings()).uiPreferences).toMatchObject({
+      enableAudioFades: false,
+      trackFadeInMs: 500,
+      trackFadeOutMs: 1000,
+      playPauseFadeMs: 50,
+      hideScrollbars: true
+    });
+  });
+
+  it('keeps sibling fade and other JSON values during concurrent settings writes', async () => {
+    await Promise.all([
+      saveUserSettings({ uiPreferences: { enableAudioFades: true } }),
+      saveUserSettings({ uiPreferences: { trackFadeInMs: 1700 } }),
+      saveUserSettings({ uiPreferences: { trackFadeOutMs: 2800 } }),
+      saveUserSettings({ uiPreferences: { playPauseFadeMs: 350 } }),
+      saveUserSettings({ uiPreferences: { hideScrollbars: true } }),
+      saveUserSettings({ sortingStates: { songsPage: 'zToA' } })
+    ]);
+    const settings = await getUserSettings();
+    expect(settings.uiPreferences).toMatchObject({
+      enableAudioFades: true,
+      trackFadeInMs: 1700,
+      trackFadeOutMs: 2800,
+      playPauseFadeMs: 350,
+      hideScrollbars: true
+    });
+    expect(settings.sortingStates.songsPage).toBe('zToA');
+  });
+
+  it('allows later saves after a queued settings write fails', async () => {
+    const update = vi.fn().mockImplementation((table) => testDb.update(table));
+    update.mockImplementationOnce(() => {
+      throw new Error('simulated write failure');
+    });
+    const connection = { query: testDb.query, update } as unknown as DB;
+    await expect(
+      saveUserSettings({ uiPreferences: { trackFadeInMs: 1500 } }, connection)
+    ).rejects.toThrow('simulated write failure');
+    await saveUserSettings({ uiPreferences: { trackFadeOutMs: 2600 } }, connection);
+    expect((await getUserSettings()).uiPreferences.trackFadeOutMs).toBe(2600);
+  });
 });
